@@ -1,0 +1,4069 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1e40af">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>আমার হিসাব - Account Wallet</title>
+  <style>
+    /* থিম ও Android WebView / Capacitor সেফ-এরিয়া ভেরিয়েবল */
+    :root {
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --paper: #fffdf7;
+      --line: #cbd5e1;
+      --border: #e2e8f0;
+      --margin-line: #fca5a5;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --nav-height: 64px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.16);
+    }
+
+    body.dark-theme {
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --bg: #0b1120;
+      --surface: #111827;
+      --paper: #151f32;
+      --line: #334155;
+      --border: #1e293b;
+      --margin-line: #7f1d1d;
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --success: #4ade80;
+      --success-soft: rgba(74, 222, 128, 0.15);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.15);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'Kalpurush', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 20px);
+      min-height: 100vh;
+      line-height: 1.45;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* কাস্টম টোস্ট নোটিফিকেশন (alert() ব্যবহার করা হয়নি) */
+    .toast {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-150%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 2000;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.24s ease;
+      max-width: 92vw;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.success {
+      background: #15803d;
+      color: #ffffff;
+    }
+
+    .toast.error {
+      background: #b91c1c;
+      color: #ffffff;
+    }
+
+    /* অথেনটিকেশন স্ক্রিন */
+    #authScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0f172a 100%);
+      position: relative;
+    }
+
+    .auth-theme-toggle {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 14px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      z-index: 50;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 22px 18px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .auth-brand {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .auth-header h2 {
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .auth-header p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 16px;
+    }
+
+    .auth-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .auth-tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(30, 64, 175, 0.25);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .auth-feedback {
+      margin-top: 10px;
+      font-size: 12.5px;
+      text-align: center;
+      min-height: 18px;
+      font-weight: 600;
+    }
+
+    .auth-feedback.error {
+      color: var(--danger);
+    }
+
+    .auth-feedback.success {
+      color: var(--success);
+    }
+
+    .auth-actions-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 2px 4px;
+      text-decoration: underline;
+    }
+
+    .reset-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+
+    .reset-box.open {
+      display: block;
+    }
+
+    .reset-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .auth-footer-note {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* মূল অ্যাপ শেল */
+    #appShell {
+      display: none;
+    }
+
+    .app-header {
+      background: var(--primary);
+      color: #ffffff;
+      padding: calc(10px + var(--safe-top)) 12px 10px;
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .header-info h1 {
+      font-size: 17.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-sub {
+      font-size: 11px;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sync-pill {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+
+    /* ট্যাব কন্টেইনার */
+    .tab-panel {
+      display: none;
+      padding: 10px;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      flex: 1 1 180px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-add {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 0 14px;
+      height: 38px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(30, 64, 175, 0.25);
+    }
+
+    .count-badge {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 0 11px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* ১. তালিকা ট্যাব (নোটখাতা টেবিল) */
+    .table-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .list-table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .list-table thead th {
+      background: var(--warning-soft);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 6px;
+      border-bottom: 2px solid var(--margin-line);
+      border-right: 1px solid var(--line);
+    }
+
+    .list-table thead th:first-child {
+      width: 44px;
+      text-align: center;
+      border-right: 2px solid var(--margin-line);
+    }
+
+    .list-table thead th:last-child {
+      width: 124px;
+      text-align: center;
+      border-right: none;
+    }
+
+    .col-name { width: 22%; }
+    .col-gmail { width: 26%; }
+    .col-pass { width: 22%; }
+    .col-date { width: 30%; }
+
+    .list-table tbody tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-table tbody tr:hover {
+      background: var(--primary-soft);
+    }
+
+    .list-table td {
+      padding: 0;
+      border-right: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .sl-cell {
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      border-right: 2px solid var(--margin-line) !important;
+      background: rgba(254, 243, 199, 0.22);
+      padding: 8px 2px !important;
+      user-select: none;
+    }
+
+    .cell-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 10px 6px;
+      font-size: 13px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .cell-input:focus {
+      background: var(--primary-soft);
+      box-shadow: inset 0 -2px 0 var(--primary);
+    }
+
+    .cell-input::placeholder {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .action-cell {
+      text-align: center;
+      border-right: none !important;
+      padding: 4px !important;
+      white-space: nowrap;
+    }
+
+    .btn-start {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      margin-right: 3px;
+    }
+
+    .btn-delete {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: none;
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* ২ ও ৩. কাজ চলছে এবং কাজ সম্পূর্ণ কার্ডসমূহ */
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .entry-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .entry-card.completed {
+      border-left-color: var(--success);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .entry-card.completed .card-tag {
+      color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .card-btns {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-sm {
+      border: none;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-complete {
+      background: #15803d;
+      color: #ffffff;
+    }
+
+    .btn-success-state {
+      background: #15803d;
+      color: #ffffff;
+    }
+
+    .btn-fail-state {
+      background: #e11d48;
+      color: #ffffff;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 7px;
+    }
+
+    .card-grid:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .card-control {
+      width: 100%;
+      padding: 8px 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      min-width: 0;
+    }
+
+    .card-control:focus {
+      border-color: var(--primary);
+    }
+
+    /* ৪. ফলাফল ট্যাব */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .summary-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .summary-card.ok .summary-value {
+      color: var(--success);
+    }
+
+    .summary-card.bad .summary-value {
+      color: var(--danger);
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+
+
+
+
+
+
+    .result-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--success);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 9px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .result-card.failed {
+      border-left-color: var(--danger);
+    }
+
+    .status-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .result-card.failed .status-badge {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 22px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+    }
+
+    .meta-footer {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    /* নিচের ৪টি ট্যাব নেভিগেশন */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-height) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 120;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-item {
+      flex: 1;
+      height: var(--nav-height);
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      position: relative;
+      padding: 0 2px;
+      min-width: 0;
+    }
+
+    .nav-item svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0;
+    }
+
+    .nav-item span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 15%;
+      right: 15%;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 0 0 3px 3px;
+    }
+
+    @media (max-width: 480px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ☰ মেনু */
+    .menu-wrap { position: relative; }
+    .menu-btn { font-size: 18px; line-height: 1; padding: 7px 11px; }
+    .app-menu { display: none; position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-md); padding: 6px; z-index: 300; }
+    .app-menu.open { display: block; }
+    .menu-item { display: block; width: 100%; text-align: left; border: none; background: transparent; color: var(--text); font-family: inherit; font-size: 13px; font-weight: 700; padding: 10px; border-radius: 8px; cursor: pointer; }
+    .menu-item:active, .menu-item:hover { background: var(--primary-soft); }
+    .menu-item.danger { color: var(--danger); border-top: 1px solid var(--border); }
+    .auth-lang-toggle { right: auto; left: 14px; }
+
+    /* ছোট কার্ড: কাজ চলছে ও কাজ সম্পূর্ণ */
+    .entry-card { padding: 7px 8px; }
+    .entry-card .card-head { margin-bottom: 5px; }
+    .entry-card .card-grid { grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 4px; }
+    .entry-card .card-grid:last-child { margin-bottom: 0; }
+    .entry-card .field-box, .result-card .field-box { gap: 1px; }
+    .entry-card .field-label, .result-card .field-label { font-size: 9.5px; }
+    .entry-card .card-control, .result-card .card-control { height: 28px; padding: 2px 6px; font-size: 11px; border-radius: 6px; }
+    .entry-card .card-tag { font-size: 10.5px; }
+    .entry-card .btn-sm, .entry-card .btn-delete { padding: 4px 8px; font-size: 10.5px; }
+
+    /* ফলাফল: দুই পাশে ছোট কার্ড */
+    .results-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; align-items: start; }
+    .results-col { min-width: 0; }
+    .col-title { font-size: 11.5px; font-weight: 700; text-align: center; padding: 5px; border-radius: 7px; margin-bottom: 6px; background: var(--success-soft); color: var(--success); }
+    .col-title.failed { background: var(--danger-soft); color: var(--danger); }
+    .col-empty { padding: 14px 6px; font-size: 11px; }
+    .result-card { min-width: 0; padding: 6px; margin-bottom: 7px; border-left-width: 3px; }
+    .result-card .card-head { display: block; margin-bottom: 5px; }
+    .result-card .status-badge { display: inline-block; font-size: 9.5px; padding: 2px 5px; margin-bottom: 4px; }
+    .result-card .card-btns { gap: 3px; }
+    .result-card .btn-sm, .result-card .btn-delete { flex: 1 1 auto; padding: 4px; font-size: 9.5px; }
+    .result-card .card-grid { grid-template-columns: minmax(0, 1fr); gap: 3px; margin-bottom: 3px; }
+    .result-card .card-grid:last-child { margin-bottom: 0; }
+
+    /* আরো ছোট: কাজ সম্পূর্ণ */
+    .entry-card.completed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3px 4px; padding: 5px 6px; }
+    .entry-card.completed .card-head { grid-column: 1 / -1; margin-bottom: 1px; }
+    .entry-card.completed .card-grid { display: contents; }
+    .entry-card.completed .btn-sm, .entry-card.completed .btn-delete { padding: 2px 7px; font-size: 10px; }
+    .entry-card.completed .card-tag { font-size: 10px; padding: 1px 6px; }
+    #completedContainer { gap: 6px; }
+
+    /* আরো ছোট: ফলাফল */
+    .result-card { padding: 4px; margin-bottom: 5px; }
+    .result-card .card-head { margin-bottom: 3px; }
+    .result-card .status-badge { display: none; }
+    .result-card .card-btns { flex-wrap: nowrap; gap: 2px; }
+    .result-card .btn-sm, .result-card .btn-delete { min-width: 0; padding: 2px; font-size: 9.5px; }
+    .result-card .card-grid { gap: 2px; margin-bottom: 2px; }
+
+    .entry-card.completed .field-label, .result-card .field-label { display: none; }
+    .entry-card.completed .card-control, .result-card .card-control { height: 23px; padding: 0 5px; font-size: 10.5px; border-radius: 5px; }
+    .entry-card.completed .date-box, .result-card .date-box { flex-direction: row; align-items: center; gap: 3px; }
+    .entry-card.completed .date-box .field-label, .result-card .date-box .field-label { display: block; flex-shrink: 0; font-size: 8.5px; }
+
+    /* মেসেজ বাটন ও মেনুর সিঙ্ক লেখা */
+    .msg-btn { position: relative; }
+    .msg-dot { display: none; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; border: 2px solid #ffffff; }
+    .msg-dot.show { display: block; }
+    .app-menu .sync-pill { display: block; background: transparent; color: var(--muted); padding: 6px 10px; }
+
+    /* হিস্টোরি ও মেসেজ পর্দা */
+    .sheet { display: none; position: fixed; inset: 0; z-index: 500; background: var(--bg); flex-direction: column; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
+    .sheet.open { display: flex; }
+    .sheet-head { display: flex; align-items: center; gap: 8px; padding: 10px; background: var(--primary); color: #ffffff; }
+    .sheet-head h3 { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet-tools { padding: 8px 10px 0; }
+    .sheet-body { flex: 1; overflow-y: auto; padding: 8px 10px; }
+    .history-item { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 12.5px; overflow-wrap: anywhere; user-select: text; }
+    .history-item small { display: block; color: var(--muted); font-size: 10px; }
+    .chat-user { display: block; width: 100%; text-align: left; font-family: inherit; color: var(--text); cursor: pointer; }
+    .chat-user.unread { border-color: var(--danger); font-weight: 700; }
+    .bubble { width: fit-content; max-width: 82%; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; margin-bottom: 6px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .bubble.mine { margin-left: auto; background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .bubble small { display: block; opacity: 0.7; font-size: 9.5px; }
+    .chat-form { display: flex; gap: 6px; padding: 8px 10px; background: var(--surface); border-top: 1px solid var(--line); }
+    .chat-form .search-input { flex: 1; min-width: 0; }
+    /* সাধারণ ইউজার: শুধু দেখা */
+    #viewerPanel { display: none; padding: 10px; max-width: 620px; margin: 0 auto; }
+    #appShell.viewer #viewerPanel { display: block; }
+    #appShell.viewer .tab-panel, #appShell.viewer #historyBtn { display: none; }
+    .verify-box { display: none; margin: 10px; padding: 10px; border-radius: 10px; background: var(--warning-soft); border: 1px solid var(--line); font-size: 12.5px; }
+    .verify-box.show { display: block; }
+    .verify-box .card-btns { margin-top: 7px; }
+    .state { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 6px; font-weight: 700; background: var(--primary-soft); color: var(--primary); }
+    .state.success { background: var(--success-soft); color: var(--success); }
+    .state.failed { background: var(--danger-soft); color: var(--danger); }
+    /* প্রোফাইল ছবি ও চ্যাট কার্ড */
+    .avatar { width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); color: var(--primary); font-size: 19px; font-weight: 700; }
+    .avatar.small { width: 32px; height: 32px; font-size: 14px; }
+    .avatar.big { width: 96px; height: 96px; font-size: 38px; }
+    .chat-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 8px; }
+    .chat-card.unread { border-color: var(--danger); }
+    .chat-info { flex: 1; min-width: 0; }
+    .chat-name { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+    .chat-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .online { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 6px; background: var(--primary-soft); color: var(--primary); }
+    .tick { color: var(--success); }
+    .chat-go { border: none; border-radius: 999px; background: var(--primary); color: #ffffff; font-family: inherit; font-size: 12px; font-weight: 700; padding: 9px 12px; cursor: pointer; white-space: nowrap; }
+    .history-item .btn-delete { margin-top: 5px; }
+    #chatAvatar { display: flex; }
+    .settings-box { text-align: center; }
+    .settings-box .search-input, .settings-box .btn-primary { margin-bottom: 10px; }
+    .serial { float: right; font-weight: 700; font-size: 16px; color: var(--primary); }
+    .money-total { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .money-form { display: none; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+    .money-form.show { display: flex; }
+    .money-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .money-actions .btn-delete { margin-top: 0; }
+    .msg-actions { display: flex; gap: 6px; justify-content: flex-start; margin: -2px 0 8px; }
+    .msg-actions.mine { justify-content: flex-end; }
+    .seen { display: flex; justify-content: flex-end; margin: -3px 2px 8px 0; }
+    .avatar.tiny { width: 15px; height: 15px; font-size: 9px; }
+    .add-box { display: none; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .add-box.open { display: flex; }
+    .bkash-line { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #e2136e; }
+    #addToListBtn { display: none; white-space: nowrap; }
+    #splash { display: none; position: fixed; inset: 0; z-index: 3000; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0f172a 100%); color: #ffffff; font-size: 20px; font-weight: 700; }
+    body.booting #splash { display: flex; }
+    body.booting #authScreen { display: none !important; }
+    .spinner { width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.3); border-top-color: #ffffff; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* লক করা ঘর: দেখা যাবে, বদলানো যাবে না */
+    .card-control[readonly], select.card-control:disabled { background: var(--bg); color: var(--text); opacity: 1; -webkit-text-fill-color: var(--text); }
+    select.card-control:disabled { appearance: none; -webkit-appearance: none; }
+    input.card-control[type="date"][readonly] { pointer-events: none; }
+    input.card-control[type="date"][readonly]::-webkit-calendar-picker-indicator { display: none; }
+    .result-note { margin-top: 7px; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--success-soft); color: var(--success); }
+    .result-note.failed { background: var(--danger-soft); color: var(--danger); }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="booting">
+  <div id="splash" role="status"><div>📒 আমার হিসাব</div><div class="spinner"></div></div>
+  <script>
+    // ইন্টারনেট খুব ধীর হলে বা SDK আটকে গেলে ১০ সেকেন্ড পর লগইন পর্দা দেখাবে
+    setTimeout(function () { document.body.classList.remove('booting'); }, 10000);
+  </script>
+  <!-- টোস্ট মেসেজ -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- লগইন ও সাইন আপ স্ক্রিন -->
+  <section id="authScreen">
+    <button type="button" class="auth-theme-toggle" id="authThemeToggle">🌙 ডার্ক মোড</button>
+
+    <button type="button" class="auth-theme-toggle auth-lang-toggle" id="authLangToggle">🌐 English</button>
+
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-brand">📒</div>
+        <h2>আমার হিসাব</h2>
+        <p>Account Wallet • Firebase ক্লাউড হিসাব খাতা</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="tabLoginBtn">লগইন</button>
+        <button type="button" class="auth-tab-btn" id="tabSignupBtn">সাইন আপ</button>
+      </div>
+
+      <form id="authForm">
+        <div class="form-group" id="signupNameGroup" style="display: none;">
+          <label for="authName">আপনার নাম</label>
+          <input type="text" id="authName" placeholder="আপনার পুরো নাম লিখুন" autocomplete="name">
+        </div>
+
+        <div class="form-group">
+          <label for="authEmail">ইমেইল ঠিকানা</label>
+          <input type="email" id="authEmail" placeholder="example@gmail.com" autocomplete="email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="authPassword">পাসওয়ার্ড</label>
+          <input type="password" id="authPassword" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড" autocomplete="current-password" required>
+        </div>
+
+        <div class="auth-actions-row">
+          <span style="font-size: 11.5px; color: var(--muted);" id="authModeHint">অ্যাকাউন্ট থাকলে লগইন করুন</span>
+          <button type="button" class="link-btn" id="forgotPasswordBtn">পাসওয়ার্ড ভুলে গেছেন?</button>
+        </div>
+
+        <button type="submit" class="btn-primary" id="authSubmitBtn">লগইন করুন</button>
+        <div class="auth-feedback" id="authFeedback"></div>
+      </form>
+
+      <div class="reset-box" id="resetPasswordBox">
+        <div class="reset-title">পাসওয়ার্ড রিসেট লিংক পাঠান</div>
+        <div class="form-group" style="margin-bottom: 8px;">
+          <label for="resetEmailInput">আপনার রেজিস্টার্ড ইমেইল</label>
+          <input type="email" id="resetEmailInput" placeholder="example@gmail.com" autocomplete="email">
+        </div>
+        <div class="card-btns">
+          <button type="button" class="btn-sm btn-complete" id="sendResetEmailBtn">রিসেট লিংক পাঠান</button>
+          <button type="button" class="btn-sm btn-secondary" id="cancelResetBtn">বাতিল</button>
+        </div>
+      </div>
+
+      <div class="auth-footer-note">
+        প্রজেক্ট: <strong>account-wallet-66ad3</strong> • অফলাইন ও ক্লাউড সিঙ্ক সক্রিয়
+      </div>
+      <div style="margin-top: 10px; text-align: center;">
+        <button hidden type="button" class="btn-sm btn-secondary" id="offlinePreviewBtn">অফলাইন প্রিভিউ মোডে খুলুন</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- মূল অ্যাপ -->
+  <div id="appShell">
+    <header class="app-header">
+      <div class="header-info">
+        <h1>📒 আমার হিসাব</h1>
+        <div class="header-sub" id="userStatusText">অ্যাকাউন্ট: সংযুক্ত হচ্ছে...</div>
+      </div>
+      <div class="header-controls">
+        <button type="button" class="icon-btn menu-btn msg-btn" id="msgBtn" title="মেসেজ" aria-label="মেসেজ">💬<span class="msg-dot" id="msgDot"></span></button>
+        <div class="menu-wrap">
+          <button type="button" class="icon-btn menu-btn" id="menuBtn" title="মেনু" aria-label="মেনু" aria-expanded="false">☰</button>
+          <div class="app-menu" id="appMenu">
+            <button type="button" class="menu-item" id="historyBtn">🕘 হিস্টোরি</button>
+            <button type="button" class="menu-item" id="appThemeToggle">🌙 ডার্ক মোড</button>
+            <button type="button" class="menu-item" id="langToggle">🌐 ভাষা: English</button>
+            <button type="button" class="menu-item" id="moneyBtn">💰 ব্যালেন্স</button>
+            <button type="button" class="menu-item" id="notifyBtn">🔔 নোটিফিকেশন চালু করুন</button>
+            <button type="button" class="menu-item" id="settingsBtn">⚙️ সেটিং</button>
+            <button type="button" class="menu-item danger" id="logoutBtn">⎋ লগআউট</button>
+            <span class="sync-pill" id="syncStatusPill">সিঙ্ক প্রস্তুত</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="verify-box" id="verifyBox">
+      <div id="verifyText">ইমেইল যাচাই করুন। লিংকটি আপনার জিমেইলের ইনবক্স বা স্প্যামে পাবেন।</div>
+      <div class="card-btns">
+        <button type="button" class="btn-sm btn-complete" id="verifySendBtn">যাচাই লিংক পাঠান</button>
+        <button type="button" class="btn-sm btn-secondary" id="verifyDoneBtn">যাচাই করেছি</button>
+      </div>
+    </div>
+
+    <main id="viewerPanel"></main>
+
+    <!-- ১. তালিকা ট্যাব -->
+    <main id="panel-list" class="tab-panel active">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="listSearch" placeholder="নাম বা জিমেইল দিয়ে খুঁজুন...">
+        </div>
+        <button type="button" class="btn-add" id="addRowBtn">+ নতুন লাইন</button>
+      </div>
+
+      <div class="table-card">
+        <table class="list-table">
+          <thead>
+            <tr>
+              <th>নং</th>
+              <th class="col-name">নাম</th>
+              <th class="col-gmail">জিমেইল</th>
+              <th class="col-pass">জিমেইল পাসওয়ার্ড</th>
+              <th class="col-date">নেওয়ার তারিখ</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="listTableBody"></tbody>
+        </table>
+        <div id="listEmpty" class="empty-box" style="display: none;">
+          তালিকায় কোনো লাইন নেই। "+ নতুন লাইন" বাটনে চাপ দিন।
+        </div>
+      </div>
+      <div class="meta-footer" id="listMetaText">মোট লাইন: ০</div>
+    </main>
+
+    <!-- ২. কাজ চলছে ট্যাব -->
+    <section id="panel-ongoing" class="tab-panel">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="ongoingSearch" placeholder="চলমান কাজে নাম বা জিমেইল খুঁজুন...">
+        </div>
+        <span class="count-badge" id="ongoingBadge">০টি</span>
+      </div>
+      <div class="cards-stack" id="ongoingContainer"></div>
+    </section>
+
+    <!-- ৩. কাজ সম্পূর্ণ ট্যাব -->
+    <section id="panel-completed" class="tab-panel">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="completedSearch" placeholder="সম্পূর্ণ কাজে নাম, জিমেইল বা দেশ খুঁজুন...">
+        </div>
+        <span class="count-badge" id="completedBadge">০টি</span>
+      </div>
+      <div class="cards-stack" id="completedContainer"></div>
+    </section>
+
+    <!-- ৪. ফলাফল ট্যাব -->
+    <section id="panel-results" class="tab-panel">
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="summary-label">মোট হিসাব</div>
+          <div class="summary-value" id="summaryTotal">০</div>
+        </div>
+        <div class="summary-card ok">
+          <div class="summary-label">সাকসেসফুল</div>
+          <div class="summary-value" id="summarySuccess">০</div>
+        </div>
+        <div class="summary-card bad">
+          <div class="summary-label">সাকসেসফুল হয়নি</div>
+          <div class="summary-value" id="summaryFailed">০</div>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <button type="button" class="filter-btn active" data-filter="all">সব ফলাফল</button>
+        <button type="button" class="filter-btn" data-filter="success">সাকসেসফুল</button>
+        <button type="button" class="filter-btn" data-filter="failed">সাকসেসফুল হয়নি</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input type="text" class="search-input" id="resultsSearch" placeholder="ফলাফলে নাম, জিমেইল বা দেশ খুঁজুন...">
+        </div>
+      </div>
+
+      <div id="resultsContainer"></div>
+    </section>
+
+    <!-- নিচের ৪টি ট্যাব -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-item active" data-panel="panel-list">
+        <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <span id="navLabelList">তালিকা (০)</span>
+      </button>
+      <button type="button" class="nav-item" data-panel="panel-ongoing">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="navLabelOngoing">কাজ চলছে (০)</span>
+      </button>
+      <button type="button" class="nav-item" data-panel="panel-completed">
+        <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span id="navLabelCompleted">কাজ সম্পূর্ণ (০)</span>
+      </button>
+      <button type="button" class="nav-item" data-panel="panel-results">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span id="navLabelResults">ফলাফল (০)</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- হিস্টোরি -->
+  <div class="sheet" id="historySheet">
+    <div class="sheet-head"><button type="button" class="icon-btn" id="historyClose">←</button><h3>হিস্টোরি</h3></div>
+    <div class="sheet-tools"><input type="text" class="search-input" id="historySearch" placeholder="জিমেইল বা পাসওয়ার্ড খুঁজুন..."></div>
+    <div class="sheet-body" id="historyBody"></div>
+  </div>
+
+  <!-- ব্যালেন্স ও পেমেন্ট -->
+  <div class="sheet" id="moneySheet">
+    <div class="sheet-head"><button type="button" class="icon-btn" id="moneyClose">←</button><h3>ব্যালেন্স</h3></div>
+    <div class="sheet-body">
+      <form class="money-form" id="moneyForm">
+        <select class="search-input" id="moneyUser"></select>
+        <div id="moneyBkash"></div>
+        <input type="text" class="search-input" id="moneyAmount" inputmode="numeric" placeholder="কত টাকা">
+        <input type="date" class="search-input" id="moneyDate">
+        <button type="submit" class="btn-primary">পেমেন্ট যোগ করুন</button>
+      </form>
+      <div class="money-form" id="myBkash">
+        <input type="text" class="search-input" id="myBkashInput" inputmode="numeric" placeholder="বিকাশ নাম্বার (01XXXXXXXXX)" maxlength="14">
+        <button type="button" class="btn-primary" id="myBkashBtn">বিকাশ নাম্বার সেভ করুন</button>
+      </div>
+      <div id="moneyList"></div>
+    </div>
+  </div>
+
+  <!-- সেটিং -->
+  <div class="sheet" id="settingsSheet">
+    <div class="sheet-head"><button type="button" class="icon-btn" id="settingsClose">←</button><h3>সেটিং</h3></div>
+    <div class="sheet-body settings-box">
+      <div id="settingsAvatar"></div>
+      <input type="file" id="photoInput" accept="image/*" style="display: none;">
+      <p style="margin: 8px 0 16px;"><button type="button" class="btn-sm btn-secondary" id="photoBtn">প্রোফাইল ছবি লাগান</button></p>
+      <input type="text" class="search-input" id="nameInput" placeholder="আপনার নাম" maxlength="60">
+      <button type="button" class="btn-primary" id="nameSaveBtn">নাম সেভ করুন</button>
+      <div id="bkashBox">
+        <input type="text" class="search-input" id="bkashInput" inputmode="numeric" placeholder="বিকাশ নাম্বার (01XXXXXXXXX)" maxlength="14">
+        <button type="button" class="btn-primary" id="bkashSaveBtn">বিকাশ নাম্বার সেভ করুন</button>
+      </div>
+      <div id="pushBox">
+        <input type="url" class="search-input" id="pushInput" placeholder="নোটিফিকেশন সার্ভারের লিংক (https://...)">
+        <button type="button" class="btn-primary" id="pushSaveBtn">সার্ভারের লিংক সেভ করুন</button>
+      </div>
+      <button type="button" class="btn-primary" id="passResetBtn">পাসওয়ার্ড রিসেট লিংক পাঠান</button>
+    </div>
+  </div>
+
+  <!-- মেসেজ -->
+  <div class="sheet" id="chatSheet">
+    <div class="sheet-head"><button type="button" class="icon-btn" id="chatClose">←</button><span id="chatAvatar"></span><h3 id="chatTitle">মেসেজ</h3><button type="button" class="icon-btn" id="addToListBtn">➕ তালিকায় যোগ</button></div>
+    <form class="add-box" id="addBox">
+      <input type="text" class="search-input" id="addName" placeholder="নাম">
+      <input type="email" class="search-input" id="addGmail" placeholder="জিমেইল" required>
+      <input type="text" class="search-input" id="addPass" placeholder="জিমেইল পাসওয়ার্ড" autocomplete="off">
+      <button type="submit" class="btn-primary">তালিকায় যোগ করুন</button>
+    </form>
+    <div class="sheet-tools" id="chatBkash"></div>
+    <div class="sheet-body" id="chatBody"></div>
+    <form class="chat-form" id="chatForm">
+      <input type="text" class="search-input" id="chatInput" placeholder="মেসেজ লিখুন..." maxlength="1000" autocomplete="off">
+      <button type="submit" class="btn-add">পাঠান</button>
+    </form>
+  </div>
+
+  <!-- Firebase Modular SDK (v11.6.1) এবং অ্যাপ লজিক -->
+  <script type="module">
+    const THEME_KEY = 'amar_hisab_theme_v1';
+    const LOCAL_ROWS_KEY = 'amar_hisab_rows_v1';
+    const COUNTRIES_10 = [
+      'বাংলাদেশ',
+      'ভারত',
+      'পাকিস্তান',
+      'সৌদি আরব',
+      'সংযুক্ত আরব আমিরাত',
+      'কাতার',
+      'কুয়েত',
+      'ওমান',
+      'মালয়েশিয়া',
+      'যুক্তরাষ্ট্র'
+    ];
+
+    // ভাষা (বাংলা / English)
+    // এডমিন একজনই। Firestore Rules-এও একই ইমেইল থাকতে হবে।
+    const ADMIN_EMAIL = 'sojibakando99@gmail.com';
+    const isAdminEmail = email => (email || '').toLowerCase() === ADMIN_EMAIL;
+    const LANG_KEY = 'amar_hisab_lang_v1';
+    const EN = {
+      "🔔 নোটিফিকেশন চালু করুন": "\ud83d\udd14 Turn on notifications",
+      "নোটিফিকেশন সার্ভারের লিংক (https://...)": "Notification server link (https://...)",
+      "সার্ভারের লিংক সেভ করুন": "Save server link",
+      "আগে লগইন করুন": "Log in first",
+      "এই অ্যাপে নোটিফিকেশন চলে না। Chrome বা PWABuilder-এর অ্যাপ ব্যবহার করুন।": "Notifications do not work in this app. Use Chrome or the PWABuilder app.",
+      "নোটিফিকেশনের অনুমতি দেওয়া হয়নি": "Notification permission not given",
+      "নোটিফিকেশন চালু হয়েছে": "Notifications on",
+      "নোটিফিকেশন চালু হয়নি। Rules ও ইন্টারনেট চেক করুন।": "Could not turn on notifications. Check Rules and internet.",
+      "লিংকটি https:// দিয়ে শুরু হতে হবে": "Link must start with https://",
+      "সার্ভারের লিংক সেভ হয়েছে": "Server link saved",
+      "দুঃখিত, আপনার অ্যাকাউন্টটি গ্রহণ করা সম্ভব হয়নি, এটি আর সম্পন্ন করা যাবে না। 🚫": "Sorry, your account could not be accepted. It cannot be completed. 🚫",
+      "অভিনন্দন! আপনার অ্যাকাউন্ট সফলভাবে সম্পন্ন হয়েছে। 🎉": "Congratulations! Your account has been completed successfully. 🎉",
+      "আগে জিমেইল ও পাসওয়ার্ড পূরণ করুন": "Fill in Gmail and password first",
+      "আগে ক্যাপকাট পাসওয়ার্ড ও দেশ দিন": "Add CapCut password and country first",
+      "সংযোগ নেই। ইন্টারনেট চালু করে অ্যাপটি আবার খুলুন।": "No connection. Turn on the internet and reopen the app.",
+      "➕ তালিকায় যোগ": "\u2795 Add to list",
+      "তালিকায় যোগ করুন": "Add to list",
+      "বিকাশ নাম্বার (01XXXXXXXXX)": "bKash number (01XXXXXXXXX)",
+      "বিকাশ নাম্বার সেভ করুন": "Save bKash number",
+      "কপি হয়েছে": "Copied",
+      "কপি করা যায়নি": "Could not copy",
+      "বিকাশ": "bKash",
+      "কপি": "Copy",
+      "ডিলিট": "Delete",
+      "আগের হিসাবটি এই ইউজারের সাথে যুক্ত হয়েছে": "Existing entry linked to this user",
+      "তালিকায় যোগ হয়েছে": "Added to list",
+      "এই ইউজার বিকাশ নাম্বার দেননি।": "This user has not added a bKash number.",
+      "সঠিক ১১ সংখ্যার বিকাশ নাম্বার দিন": "Enter a valid 11-digit bKash number",
+      "বিকাশ নাম্বার সেভ হয়েছে": "bKash number saved",
+      "💰 ব্যালেন্স": "\ud83d\udcb0 Balance",
+      "ব্যালেন্স": "Balance",
+      "কত টাকা": "Amount",
+      "পেমেন্ট যোগ করুন": "Add payment",
+      "এই ট্যাবে আপনার কোনো হিসাব নেই।": "Nothing of yours in this tab.",
+      "ব্যালেন্স লোড হয়নি। Firestore Rules চেক করুন।": "Balance not loaded. Check Firestore Rules.",
+      "ইউজার বাছাই করুন": "Choose a user",
+      "পেমেন্ট সেভ হয়নি। Firestore Rules চেক করুন।": "Payment not saved. Check Firestore Rules.",
+      "আগে ইমেইল যাচাই করুন।": "Verify your email first.",
+      "দিতে হবে": "To pay",
+      "পাবেন": "You will get",
+      "দেওয়া হয়েছে": "Paid",
+      "পেয়েছেন": "Received",
+      "কোনো পেমেন্ট নেই।": "No payments.",
+      "টাকা পাঠানো হয়েছে": "Money sent",
+      "বাকি আছে": "Pending",
+      "ঠিক চিহ্ন তুলুন": "Remove tick",
+      "টাকা দিয়েছি": "I have paid",
+      "ব্যালেন্স দেখতে ইন্টারনেট চালু রেখে লগইন করুন": "Log in with internet on to see balance",
+      "ইউজার, টাকা ও তারিখ ঠিকভাবে দিন": "Enter user, amount and date correctly",
+      "পেমেন্ট যোগ হয়েছে": "Payment added",
+      "⚙️ সেটিং": "\u2699\ufe0f Settings",
+      "সেটিং": "Settings",
+      "প্রোফাইল ছবি লাগান": "Set profile photo",
+      "নাম সেভ করুন": "Save name",
+      "হিস্টোরি ক্লাউডে সেভ হয়নি": "History not saved to cloud",
+      "নিশ্চিত? আবার চাপুন": "Sure? Tap again",
+      "এডমিন": "Admin",
+      "অনলাইন": "Online",
+      "অফলাইন": "Offline",
+      "চ্যাট করুন": "Chat",
+      "সেটিং ব্যবহার করতে ইন্টারনেট চালু রেখে লগইন করুন": "Log in with internet on to use settings",
+      "আপনার নাম লিখুন": "Enter your name",
+      "নাম সেভ হয়েছে": "Name saved",
+      "সেভ হয়নি। ইমেইল যাচাই ও Rules চেক করুন।": "Not saved. Check email verification and Rules.",
+      "ছবি সেভ হয়েছে": "Photo saved",
+      "এই ছবিটি খোলা যায়নি": "Could not open this image",
+      "বন্ধ করতে আবার ব্যাক চাপুন": "Press back again to exit",
+      "ইমেইল যাচাই করুন। লিংকটি আপনার জিমেইলের ইনবক্স বা স্প্যামে পাবেন।": "Verify your email. The link is in your Gmail inbox or spam.",
+      "যাচাই লিংক পাঠান": "Send verification link",
+      "যাচাই করেছি": "I have verified",
+      "আপনার হিসাব দেখতে আগে ইমেইল যাচাই করুন।": "Verify your email to see your account.",
+      "আপনার জিমেইলের কোনো হিসাব এখনো নেই।": "There is no entry for your Gmail yet.",
+      "প্রসেসিং এ আছে": "Processing",
+      "কাজ সম্পন্ন হয়েছে": "Work completed",
+      "অপেক্ষায় আছে": "Waiting",
+      "ইউজারদের তথ্য আপডেট হয়নি। Firestore Rules চেক করুন।": "User info not updated. Check Firestore Rules.",
+      "ইউজার": "Users",
+      "এখনো কোনো ইউজার নেই।": "No users yet.",
+      "তথ্য লোড করা যায়নি।": "Could not load info.",
+      "যাচাই লিংক পাঠানো হয়েছে": "Verification link sent",
+      "লিংক পাঠানো যায়নি। কিছুক্ষণ পর চেষ্টা করুন।": "Could not send the link. Try later.",
+      "এখনো যাচাই হয়নি": "Not verified yet",
+      "মেসেজ": "Messages",
+      "🕘 হিস্টোরি": "\ud83d\udd58 History",
+      "হিস্টোরি": "History",
+      "জিমেইল বা পাসওয়ার্ড খুঁজুন...": "Search Gmail or password...",
+      "মেসেজ লিখুন...": "Write a message...",
+      "পাঠান": "Send",
+      "কিছু পাওয়া যায়নি।": "Nothing found.",
+      "নেওয়া": "Taken",
+      "সম্পন্ন": "Done",
+      "অসফল": "Fail",
+      "সফল": "Success",
+      "ফেরত": "Back",
+      "মেসেজ লোড/পাঠানো যায়নি। Firestore Rules চেক করুন।": "Could not load/send messages. Check Firestore Rules.",
+      "মেসেজ করতে ইন্টারনেট চালু রেখে লগইন করুন।": "Log in with internet on to use messages.",
+      "যারা মেসেজ দিয়েছেন": "People who messaged",
+      "সবাইকে মেসেজ পাঠান": "Message everyone",
+      "এখনো কেউ মেসেজ দেননি।": "No messages yet.",
+      "এডমিনকে মেসেজ": "Message the admin",
+      "কোনো মেসেজ নেই।": "No messages.",
+      "আমার হিসাব": "My Accounts",
+      "📒 আমার হিসাব": "📒 My Accounts",
+      "Account Wallet • Firebase ক্লাউড হিসাব খাতা": "Account Wallet • Firebase cloud ledger",
+      "লগইন": "Login",
+      "সাইন আপ": "Sign Up",
+      "আপনার নাম": "Your name",
+      "আপনার পুরো নাম লিখুন": "Enter your full name",
+      "ইমেইল ঠিকানা": "Email address",
+      "পাসওয়ার্ড": "Password",
+      "কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড": "Password, at least 6 characters",
+      "অ্যাকাউন্ট থাকলে লগইন করুন": "Log in if you have an account",
+      "পাসওয়ার্ড ভুলে গেছেন?": "Forgot password?",
+      "লগইন করুন": "Log in",
+      "পাসওয়ার্ড রিসেট লিংক পাঠান": "Send password reset link",
+      "আপনার রেজিস্টার্ড ইমেইল": "Your registered email",
+      "রিসেট লিংক পাঠান": "Send reset link",
+      "বাতিল": "Cancel",
+      "প্রজেক্ট:": "Project:",
+      "• অফলাইন ও ক্লাউড সিঙ্ক সক্রিয়": "• Offline and cloud sync active",
+      "অফলাইন প্রিভিউ মোডে খুলুন": "Open in offline preview mode",
+      "অ্যাকাউন্ট: সংযুক্ত হচ্ছে...": "Account: connecting...",
+      "সিঙ্ক প্রস্তুত": "Sync ready",
+      "মেনু": "Menu",
+      "নাম বা জিমেইল দিয়ে খুঁজুন...": "Search by name or Gmail...",
+      "+ নতুন লাইন": "+ New row",
+      "নং": "No.",
+      "নাম": "Name",
+      "জিমেইল": "Gmail",
+      "জিমেইল পাসওয়ার্ড": "Gmail password",
+      "নেওয়ার তারিখ": "Date taken",
+      "অ্যাকশন": "Action",
+      "তালিকায় কোনো লাইন নেই। \"+ নতুন লাইন\" বাটনে চাপ দিন।": "No rows in the list. Tap \"+ New row\".",
+      "মোট লাইন: ০": "Total rows: 0",
+      "চলমান কাজে নাম বা জিমেইল খুঁজুন...": "Search ongoing work...",
+      "সম্পূর্ণ কাজে নাম, জিমেইল বা দেশ খুঁজুন...": "Search completed work...",
+      "ফলাফলে নাম, জিমেইল বা দেশ খুঁজুন...": "Search results...",
+      "মোট হিসাব": "Total",
+      "সাকসেসফুল": "Successful",
+      "সাকসেসফুল হয়নি": "Unsuccessful",
+      "সব ফলাফল": "All results",
+      "তালিকা": "List",
+      "কাজ চলছে": "Ongoing",
+      "কাজ সম্পূর্ণ": "Completed",
+      "ফলাফল": "Results",
+      "অ্যাকাউন্ট": "Account",
+      "অফলাইন অ্যাকাউন্ট": "Offline account",
+      "অফলাইন প্রিভিউ": "Offline preview",
+      "লোকাল সেভ ✓": "Saved locally ✓",
+      "সিঙ্ক হচ্ছে...": "Syncing...",
+      "ক্লাউড সেভ ✓": "Cloud saved ✓",
+      "লোকাল সেভ": "Saved locally",
+      "অপেক্ষমাণ...": "Pending...",
+      "অফলাইন/লোকাল ✓": "Offline/local ✓",
+      "লোড হচ্ছে...": "Loading...",
+      "ক্লাউড প্রস্তুত ✓": "Cloud ready ✓",
+      "অফলাইন মোড": "Offline mode",
+      "লাইট মোড": "Light mode",
+      "ডার্ক মোড": "Dark mode",
+      "⎋ লগআউট": "⎋ Log out",
+      "নতুন অ্যাকাউন্ট খুলতে নাম, ইমেইল ও পাসওয়ার্ড দিন": "Enter name, email and password to create an account",
+      "সাইন আপ করুন": "Sign up",
+      "ইমেইল ঠিকানা লিখুন": "Enter your email address",
+      "পাসওয়ার্ড রিসেট লিংক পাঠাতে ইমেইল ঠিকানা লিখুন।": "Enter your email to get a reset link.",
+      "রিসেট লিংক পাঠানো হয়েছে (প্রিভিউ)": "Reset link sent (preview)",
+      "পাসওয়ার্ড রিসেট লিংক পাঠানো হচ্ছে...": "Sending reset link...",
+      "পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে": "Password reset link sent",
+      "পাসওয়ার্ড রিসেট লিংক পাঠানো যায়নি।": "Could not send the reset link.",
+      "সঠিক ইমেইল ঠিকানা লিখুন।": "Enter a valid email address.",
+      "এই ইমেইলের কোনো অ্যাকাউন্ট পাওয়া যায়নি।": "No account found for this email.",
+      "অনেকবার চেষ্টা করা হয়েছে—কিছুক্ষণ পর আবার চেষ্টা করুন।": "Too many attempts. Try again later.",
+      "সাইন আপ করতে আপনার নাম লিখুন।": "Enter your name to sign up.",
+      "ইমেইল এবং পাসওয়ার্ড দিন।": "Enter email and password.",
+      "অ্যাকাউন্ট তৈরি হচ্ছে...": "Creating account...",
+      "লগইন হচ্ছে...": "Logging in...",
+      "অফলাইন মোডে প্রবেশ করা হয়েছে": "Entered offline mode",
+      "সাইন আপ সফল হয়েছে!": "Sign up successful!",
+      "নতুন অ্যাকাউন্ট তৈরি হয়েছে": "New account created",
+      "লগইন সফল হয়েছে!": "Login successful!",
+      "লগইন সফল হয়েছে": "Login successful",
+      "অথেনটিকেশন সম্পন্ন করা যায়নি।": "Authentication failed.",
+      "এই ইমেইল দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে—লগইন ট্যাব ব্যবহার করুন।": "This email already has an account. Use the Login tab.",
+      "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।": "Password must be at least 6 characters.",
+      "এই ইমেইলের কোনো অ্যাকাউন্ট পাওয়া যায়নি—সাইন আপ করুন।": "No account for this email. Please sign up.",
+      "ইমেইল বা পাসওয়ার্ড সঠিক নয়।": "Incorrect email or password.",
+      "Firebase-এ Email/Password সাইন-ইন চালু করা নেই।": "Email/Password sign-in is not enabled in Firebase.",
+      "নেটওয়ার্ক সংযোগে সমস্যা হয়েছে।": "Network connection problem.",
+      "ত্রুটি": "Error",
+      "আবার চেষ্টা করুন": "Please try again",
+      "অফলাইন প্রিভিউ মোড চালু হয়েছে": "Offline preview mode on",
+      "লগআউট সম্পন্ন হয়েছে": "Logged out",
+      "Firebase SDK লোড হয়নি—নিচের \"অফলাইন প্রিভিউ মোডে খুলুন\" বাটন চেপে অ্যাপ রিভিউ করতে পারেন।": "Firebase SDK did not load. Use the \"Open in offline preview mode\" button below.",
+      "দেশ": "Country",
+      "দেশ নির্বাচন করুন": "Select country",
+      "হিসাব মুছে ফেলা হয়েছে": "Entry deleted",
+      "নাম লিখুন": "Enter name",
+      "কাজ শুরু": "Start",
+      "মুছুন": "Delete",
+      "কাজ চলছে ট্যাবে নেওয়া হয়েছে": "Moved to Ongoing",
+      "চলমান কোনো কাজ নেই।": "No ongoing work.",
+      "সম্পূর্ণ": "Done",
+      "কাজ সম্পূর্ণ ট্যাবে পাঠানো হয়েছে": "Moved to Completed",
+      "সম্পূর্ণ হওয়া কোনো কাজ নেই।": "No completed work.",
+      "সাকসেসফুল ফলাফলে যুক্ত হয়েছে": "Added to successful results",
+      "সাকসেসফুল হয়নি ফলাফলে যুক্ত হয়েছে": "Added to unsuccessful results",
+      "ক্যাপকাট পাসওয়ার্ড": "CapCut password",
+      "ক্যাপকাট পাসওয়ার্ড লিখুন": "Enter CapCut password",
+      "সম্পন্ন হওয়ার তারিখ": "Completion date",
+      "এই ফিল্টারে কোনো ফলাফল নেই।": "No results for this filter.",
+      "কোনো ফলাফল নেই।": "No results.",
+      "অসফল করুন": "Mark failed",
+      "সফল করুন": "Mark success",
+      "সম্পূর্ণে ফেরত": "Back to completed",
+      "ফলাফলের স্ট্যাটাস আপডেট হয়েছে": "Result status updated",
+      "বাংলাদেশ": "Bangladesh",
+      "ভারত": "India",
+      "পাকিস্তান": "Pakistan",
+      "সৌদি আরব": "Saudi Arabia",
+      "সংযুক্ত আরব আমিরাত": "UAE",
+      "কাতার": "Qatar",
+      "কুয়েত": "Kuwait",
+      "ওমান": "Oman",
+      "মালয়েশিয়া": "Malaysia",
+      "যুক্তরাষ্ট্র": "United States"
+    };
+    let lang = 'bn';
+    const EN_MAP = new Map(Object.entries(EN).map(([k, v]) => [k.normalize('NFC'), v]));
+    const tr = bn => EN_MAP.get(String(bn).normalize('NFC'));
+    const t = bn => (lang === 'en' && tr(bn)) || bn;
+
+    const memoryStore = {};
+
+    function storageGet(key) {
+      try {
+        if (window.localStorage) {
+          const val = window.localStorage.getItem(key);
+          if (val !== null) return val;
+        }
+      } catch (err) {
+        // স্টোরেজ ব্লক থাকলে মেমোরি ফলব্যাক ব্যবহৃত হবে
+      }
+      return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+    }
+
+    function storageSet(key, value) {
+      memoryStore[key] = String(value);
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(key, String(value));
+        }
+      } catch (err) {
+        // মেমোরিতে ইতিমধ্যে সেভ হয়েছে
+      }
+    }
+
+    let auth = null;
+    let db = null;
+    let createUserWithEmailAndPasswordFn = null;
+    let signInWithEmailAndPasswordFn = null;
+    let sendPasswordResetEmailFn = null;
+    let updateProfileFn = null;
+    let signOutFn = null;
+    let onAuthStateChangedFn = null;
+    let docFn = null;
+    let getDocFn = null;
+    let setDocFn = null;
+    let firebaseReady = false;
+    let fs = null;
+    let sendEmailVerificationFn = null;
+
+    const firebaseConfig = {
+      apiKey: 'AIzaSyBOjq7yHlaJ-IRxRmebB9gPdWK5KeeugS4',
+      authDomain: 'account-wallet-66ad3.firebaseapp.com',
+      projectId: 'account-wallet-66ad3',
+      storageBucket: 'account-wallet-66ad3.firebasestorage.app',
+      messagingSenderId: '894859700569',
+      appId: '1:894859700569:web:c775e3c1c11574da4c8448',
+      measurementId: 'G-J5YZW6MDD4'
+    };
+
+    try {
+      const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+      const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+      const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+      const app = appMod.initializeApp(firebaseConfig);
+      auth = authMod.getAuth(app);
+      db = fsMod.getFirestore(app);
+
+      createUserWithEmailAndPasswordFn = authMod.createUserWithEmailAndPassword;
+      signInWithEmailAndPasswordFn = authMod.signInWithEmailAndPassword;
+      sendPasswordResetEmailFn = authMod.sendPasswordResetEmail;
+      updateProfileFn = authMod.updateProfile;
+      signOutFn = authMod.signOut;
+      onAuthStateChangedFn = authMod.onAuthStateChanged;
+      docFn = fsMod.doc;
+      getDocFn = fsMod.getDoc;
+      setDocFn = fsMod.setDoc;
+      fs = fsMod;
+      sendEmailVerificationFn = authMod.sendEmailVerification;
+      firebaseReady = true;
+    } catch (sdkErr) {
+      firebaseReady = false;
+    }
+
+    // অ্যাপ স্টেট
+    let rows = [];
+    let authMode = 'login'; // 'login' | 'signup'
+    let resultFilter = 'all'; // 'all' | 'success' | 'failed'
+    let activeUid = null;
+    let activeEmail = '';
+    let cloudSyncTimer = null;
+    let toastTimer = null;
+
+    // DOM রেফারেন্স
+    const toastEl = document.getElementById('toast');
+    const authScreen = document.getElementById('authScreen');
+    const appShell = document.getElementById('appShell');
+    const tabLoginBtn = document.getElementById('tabLoginBtn');
+    const tabSignupBtn = document.getElementById('tabSignupBtn');
+    const authForm = document.getElementById('authForm');
+    const signupNameGroup = document.getElementById('signupNameGroup');
+    const authNameInput = document.getElementById('authName');
+    const authEmailInput = document.getElementById('authEmail');
+    const authPasswordInput = document.getElementById('authPassword');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const authFeedback = document.getElementById('authFeedback');
+    const authModeHint = document.getElementById('authModeHint');
+    const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+    const resetPasswordBox = document.getElementById('resetPasswordBox');
+    const resetEmailInput = document.getElementById('resetEmailInput');
+    const sendResetEmailBtn = document.getElementById('sendResetEmailBtn');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const authThemeToggle = document.getElementById('authThemeToggle');
+    const appThemeToggle = document.getElementById('appThemeToggle');
+
+    const userStatusText = document.getElementById('userStatusText');
+    const syncStatusPill = document.getElementById('syncStatusPill');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const menuBtn = document.getElementById('menuBtn');
+    const appMenu = document.getElementById('appMenu');
+    const langToggle = document.getElementById('langToggle');
+    const authLangToggle = document.getElementById('authLangToggle');
+    const offlinePreviewBtn = document.getElementById('offlinePreviewBtn');
+    const listSearch = document.getElementById('listSearch');
+    const addRowBtn = document.getElementById('addRowBtn');
+    const listTableBody = document.getElementById('listTableBody');
+    const listEmpty = document.getElementById('listEmpty');
+    const listMetaText = document.getElementById('listMetaText');
+
+    const ongoingSearch = document.getElementById('ongoingSearch');
+    const ongoingContainer = document.getElementById('ongoingContainer');
+    const ongoingBadge = document.getElementById('ongoingBadge');
+
+    const completedSearch = document.getElementById('completedSearch');
+    const completedContainer = document.getElementById('completedContainer');
+    const completedBadge = document.getElementById('completedBadge');
+
+    const summaryTotal = document.getElementById('summaryTotal');
+    const summarySuccess = document.getElementById('summarySuccess');
+    const summaryFailed = document.getElementById('summaryFailed');
+    const resultsSearch = document.getElementById('resultsSearch');
+    const resultsContainer = document.getElementById('resultsContainer');
+
+    function showToast(message, type = '') {
+      toastEl.textContent = message;
+      toastEl.className = 'toast show' + (type ? ' ' + type : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.className = 'toast';
+      }, 2500);
+    }
+
+    function toBn(value) {
+      const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      if (lang === 'en') return String(value);
+      return String(value).replace(/\d/g, d => digits[Number(d)]);
+    }
+
+    function todayISO() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${now.getFullYear()}-${mm}-${dd}`;
+    }
+
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark-theme', Boolean(isDark));
+      const label = isDark ? '☀️ ' + t('লাইট মোড') : '🌙 ' + t('ডার্ক মোড');
+      authThemeToggle.textContent = label;
+      appThemeToggle.textContent = label;
+      storageSet(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    function initTheme() {
+      const savedTheme = storageGet(THEME_KEY);
+      if (savedTheme) {
+        applyTheme(savedTheme === 'dark');
+        return;
+      }
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(prefersDark);
+    }
+
+    authThemeToggle.addEventListener('click', () => {
+      applyTheme(!document.body.classList.contains('dark-theme'));
+    });
+
+    appThemeToggle.addEventListener('click', () => {
+      applyTheme(!document.body.classList.contains('dark-theme'));
+    });
+
+    function normalizeEntry(raw, idx) {
+      const validStages = ['list', 'ongoing', 'completed', 'results'];
+      const stage = raw && validStages.includes(raw.stage) ? raw.stage : 'list';
+      const validResult = raw && ['success', 'failed'].includes(raw.resultStatus) ? raw.resultStatus : '';
+      return {
+        id: raw && raw.id ? String(raw.id) : `entry_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+        name: raw && typeof raw.name === 'string' ? raw.name : '',
+        gmail: raw && typeof raw.gmail === 'string' ? raw.gmail : '',
+        gmailPassword: raw && typeof raw.gmailPassword === 'string' ? raw.gmailPassword : '',
+        takenDate: raw && typeof raw.takenDate === 'string' && raw.takenDate ? raw.takenDate : todayISO(),
+        capcutPassword: raw && typeof raw.capcutPassword === 'string' ? raw.capcutPassword : '',
+        country: raw && typeof raw.country === 'string' ? raw.country : '',
+        completedDate: raw && typeof raw.completedDate === 'string' ? raw.completedDate : '',
+        owner: raw && typeof raw.owner === 'string' ? raw.owner : '',
+        stage,
+        resultStatus: stage === 'results' ? (validResult || 'success') : validResult
+      };
+    }
+
+    function getUserLocalKey(uid) {
+      return `${LOCAL_ROWS_KEY}_${uid || 'guest'}`;
+    }
+
+    function loadLocalRows(uid) {
+      const raw = storageGet(getUserLocalKey(uid));
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.map((item, i) => normalizeEntry(item, i));
+          }
+        } catch (err) {
+          // করাপ্টেড JSON এড়িয়ে ডিফল্ট রো তৈরি হবে
+        }
+      }
+      return [
+        normalizeEntry({ name: '', gmail: '', gmailPassword: '', takenDate: todayISO(), stage: 'list' }, 0)
+      ];
+    }
+
+    function saveLocalRows(uid, listData) {
+      storageSet(getUserLocalKey(uid), JSON.stringify(listData));
+    }
+
+    async function syncRowsToFirestore(uid, listData) {
+      if (!uid || !firebaseReady || !db || !docFn || !setDocFn) {
+        setSync('লোকাল সেভ ✓');
+        return;
+      }
+      setSync('সিঙ্ক হচ্ছে...');
+      try {
+        await setDocFn(docFn(db, 'users', uid, 'hisab', 'main'), {
+          rows: listData,
+          updatedAt: Date.now()
+        }, { merge: true });
+        setSync('ক্লাউড সেভ ✓');
+        queuePublish();
+      } catch (err) {
+        setSync('লোকাল সেভ');
+      }
+    }
+
+    function persistRows(immediateCloud = false) {
+      saveLocalRows(activeUid, rows);
+      recordHistory();
+      updateBadgesAndSummary();
+      if (!activeUid) return;
+
+      clearTimeout(cloudSyncTimer);
+      if (immediateCloud) {
+        syncRowsToFirestore(activeUid, rows);
+      } else {
+        setSync('অপেক্ষমাণ...');
+        cloudSyncTimer = setTimeout(() => {
+          syncRowsToFirestore(activeUid, rows);
+        }, 500);
+      }
+    }
+
+    async function loadCloudRows(uid) {
+      if (!uid || !firebaseReady || !db || !docFn || !getDocFn) {
+        setSync('অফলাইন/লোকাল ✓');
+        return null;
+      }
+      setSync('লোড হচ্ছে...');
+      try {
+        const snap = await getDocFn(docFn(db, 'users', uid, 'hisab', 'main'));
+        if (snap.exists() && Array.isArray(snap.data().rows)) {
+          setSync('ক্লাউড সেভ ✓');
+          return snap.data().rows.map((item, i) => normalizeEntry(item, i));
+        }
+        setSync('ক্লাউড প্রস্তুত ✓');
+        return null;
+      } catch (err) {
+        setSync('অফলাইন মোড');
+        return null;
+      }
+    }
+
+    // অথেনটিকেশন ট্যাব ও ফর্ম
+    function switchAuthMode(mode) {
+      authMode = mode;
+      authFeedback.textContent = '';
+      authFeedback.className = 'auth-feedback';
+      if (mode === 'login') {
+        tabLoginBtn.classList.add('active');
+        tabSignupBtn.classList.remove('active');
+        signupNameGroup.style.display = 'none';
+        authNameInput.required = false;
+        authPasswordInput.setAttribute('autocomplete', 'current-password');
+        authModeHint.textContent = t('অ্যাকাউন্ট থাকলে লগইন করুন');
+        authSubmitBtn.textContent = t('লগইন করুন');
+      } else {
+        tabSignupBtn.classList.add('active');
+        tabLoginBtn.classList.remove('active');
+        signupNameGroup.style.display = 'block';
+        authNameInput.required = true;
+        authPasswordInput.setAttribute('autocomplete', 'new-password');
+        authModeHint.textContent = t('নতুন অ্যাকাউন্ট খুলতে নাম, ইমেইল ও পাসওয়ার্ড দিন');
+        authSubmitBtn.textContent = t('সাইন আপ করুন');
+        authNameInput.focus();
+      }
+    }
+
+    tabLoginBtn.addEventListener('click', () => switchAuthMode('login'));
+    tabSignupBtn.addEventListener('click', () => switchAuthMode('signup'));
+
+    forgotPasswordBtn.addEventListener('click', () => {
+      resetPasswordBox.classList.toggle('open');
+      if (resetPasswordBox.classList.contains('open')) {
+        if (!resetEmailInput.value && authEmailInput.value.trim()) {
+          resetEmailInput.value = authEmailInput.value.trim();
+        }
+        resetEmailInput.focus();
+      }
+    });
+
+    cancelResetBtn.addEventListener('click', () => {
+      resetPasswordBox.classList.remove('open');
+    });
+
+    sendResetEmailBtn.addEventListener('click', async () => {
+      const targetEmail = (resetEmailInput.value || authEmailInput.value || '').trim();
+      if (!targetEmail) {
+        authFeedback.textContent = t('পাসওয়ার্ড রিসেট লিংক পাঠাতে ইমেইল ঠিকানা লিখুন।');
+        authFeedback.className = 'auth-feedback error';
+        showToast(t('ইমেইল ঠিকানা লিখুন'), 'error');
+        return;
+      }
+
+      if (!firebaseReady || !auth || !sendPasswordResetEmailFn) {
+        authFeedback.textContent = lang === 'en' ? `Offline preview: simulated sending a reset link to ${targetEmail}.` : `অফলাইন প্রিভিউ: ${targetEmail} ইমেইলে রিসেট লিংক পাঠানো সিমুলেট করা হয়েছে।`;
+        authFeedback.className = 'auth-feedback success';
+        showToast(t('রিসেট লিংক পাঠানো হয়েছে (প্রিভিউ)'), 'success');
+        return;
+      }
+
+      sendResetEmailBtn.disabled = true;
+      authFeedback.textContent = t('পাসওয়ার্ড রিসেট লিংক পাঠানো হচ্ছে...');
+      authFeedback.className = 'auth-feedback';
+
+      try {
+        await sendPasswordResetEmailFn(auth, targetEmail);
+        authFeedback.textContent = lang === 'en' ? `Password reset link sent to ${targetEmail}. Check your inbox/spam.` : `${targetEmail} ঠিকানায় পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। ইনবক্স/স্প্যাম চেক করুন।`;
+        authFeedback.className = 'auth-feedback success';
+        showToast(t('পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে'), 'success');
+      } catch (err) {
+        const code = err && err.code ? String(err.code) : '';
+        let msg = t('পাসওয়ার্ড রিসেট লিংক পাঠানো যায়নি।');
+        if (code === 'auth/invalid-email') {
+          msg = t('সঠিক ইমেইল ঠিকানা লিখুন।');
+        } else if (code === 'auth/user-not-found') {
+          msg = t('এই ইমেইলের কোনো অ্যাকাউন্ট পাওয়া যায়নি।');
+        } else if (code === 'auth/too-many-requests') {
+          msg = t('অনেকবার চেষ্টা করা হয়েছে—কিছুক্ষণ পর আবার চেষ্টা করুন।');
+        } else if (code) {
+          msg = `${t('ত্রুটি')} (${code}): ${err.message || t('আবার চেষ্টা করুন')}`;
+        }
+        authFeedback.textContent = msg;
+        authFeedback.className = 'auth-feedback error';
+        showToast(msg, 'error');
+      } finally {
+        sendResetEmailBtn.disabled = false;
+      }
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fullName = (authNameInput.value || '').trim();
+      const email = authEmailInput.value.trim();
+      const password = authPasswordInput.value;
+
+      if (authMode === 'signup' && !fullName) {
+        authFeedback.textContent = t('সাইন আপ করতে আপনার নাম লিখুন।');
+        authFeedback.className = 'auth-feedback error';
+        authNameInput.focus();
+        return;
+      }
+
+      if (!email || !password) {
+        authFeedback.textContent = t('ইমেইল এবং পাসওয়ার্ড দিন।');
+        authFeedback.className = 'auth-feedback error';
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      authFeedback.textContent = t(authMode === 'signup' ? 'অ্যাকাউন্ট তৈরি হচ্ছে...' : 'লগইন হচ্ছে...');
+      authFeedback.className = 'auth-feedback';
+
+      try {
+        if (!firebaseReady || !auth || !createUserWithEmailAndPasswordFn || !signInWithEmailAndPasswordFn) {
+          authFeedback.textContent = t('সংযোগ নেই। ইন্টারনেট চালু করে অ্যাপটি আবার খুলুন।');
+          authFeedback.className = 'auth-feedback error';
+          return;
+        }
+
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPasswordFn(auth, email, password);
+          if (cred && cred.user && sendEmailVerificationFn) {
+            sendEmailVerificationFn(cred.user).catch(() => {});
+          }
+          if (cred && cred.user && updateProfileFn && fullName) {
+            await updateProfileFn(cred.user, { displayName: fullName });
+          }
+          setUserStatus('অ্যাকাউন্ট', fullName ? `${fullName} (${email})` : email);
+          authFeedback.textContent = t('সাইন আপ সফল হয়েছে!');
+          authFeedback.className = 'auth-feedback success';
+          showToast(t('নতুন অ্যাকাউন্ট তৈরি হয়েছে'), 'success');
+        } else {
+          await signInWithEmailAndPasswordFn(auth, email, password);
+          authFeedback.textContent = t('লগইন সফল হয়েছে!');
+          authFeedback.className = 'auth-feedback success';
+          showToast(t('লগইন সফল হয়েছে'), 'success');
+        }
+      } catch (err) {
+        const code = err && err.code ? String(err.code) : '';
+        let msg = t('অথেনটিকেশন সম্পন্ন করা যায়নি।');
+        if (code === 'auth/email-already-in-use') {
+          msg = t('এই ইমেইল দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে—লগইন ট্যাব ব্যবহার করুন।');
+        } else if (code === 'auth/weak-password') {
+          msg = t('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।');
+        } else if (code === 'auth/invalid-email') {
+          msg = t('সঠিক ইমেইল ঠিকানা লিখুন।');
+        } else if (code === 'auth/user-not-found') {
+          msg = t('এই ইমেইলের কোনো অ্যাকাউন্ট পাওয়া যায়নি—সাইন আপ করুন।');
+        } else if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+          msg = t('ইমেইল বা পাসওয়ার্ড সঠিক নয়।');
+        } else if (code === 'auth/operation-not-allowed') {
+          msg = t('Firebase-এ Email/Password সাইন-ইন চালু করা নেই।');
+        } else if (code === 'auth/network-request-failed') {
+          msg = t('নেটওয়ার্ক সংযোগে সমস্যা হয়েছে।');
+        } else if (code) {
+          msg = `${t('ত্রুটি')} (${code}): ${err.message || t('আবার চেষ্টা করুন')}`;
+        }
+        authFeedback.textContent = msg;
+        authFeedback.className = 'auth-feedback error';
+        showToast(msg, 'error');
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    offlinePreviewBtn.addEventListener('click', () => {
+      const typedEmail = (authEmailInput.value || '').trim() || 'preview@amarhisab.local';
+      activeUid = `local_${typedEmail.toLowerCase()}`;
+      activeEmail = typedEmail;
+      setUserStatus('অফলাইন প্রিভিউ', activeEmail);
+      authScreen.style.display = 'none';
+      appShell.style.display = 'block';
+      rows = loadLocalRows(activeUid);
+      renderAllTabs();
+      showToast(t('অফলাইন প্রিভিউ মোড চালু হয়েছে'), 'success');
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      try {
+        clearTimeout(cloudSyncTimer);
+        if (activeUid) {
+          await syncRowsToFirestore(activeUid, rows);
+        }
+        if (firebaseReady && auth && signOutFn) {
+          await signOutFn(auth);
+        } else {
+          activeUid = null;
+          activeEmail = '';
+          appShell.style.display = 'none';
+          authScreen.style.display = 'flex';
+        }
+        showToast(t('লগআউট সম্পন্ন হয়েছে'));
+      } catch (err) {
+        activeUid = null;
+        activeEmail = '';
+        appShell.style.display = 'none';
+        authScreen.style.display = 'flex';
+        showToast(t('লগআউট সম্পন্ন হয়েছে'));
+      }
+    });
+
+    if (firebaseReady && auth && onAuthStateChangedFn) {
+      onAuthStateChangedFn(auth, async (user) => {
+        if (user && !isAdminEmail(user.email)) {
+          activeUid = null;
+          activeEmail = user.email || '';
+          rows = [];
+          const viewerName = (user.displayName || (authNameInput.value || '').trim());
+          setUserStatus('অ্যাকাউন্ট', viewerName ? `${viewerName} (${activeEmail})` : activeEmail);
+          appShell.classList.add('viewer');
+          authScreen.style.display = 'none';
+          appShell.style.display = 'block';
+          renderAllTabs();
+        } else if (user) {
+          appShell.classList.remove('viewer');
+          activeUid = user.uid;
+          activeEmail = user.email || '';
+          const typedName = (authNameInput.value || '').trim();
+          if (!user.displayName && typedName && updateProfileFn) {
+            try {
+              await updateProfileFn(user, { displayName: typedName });
+            } catch (profileErr) {
+              // প্রোফাইল আপডেট না হলে ইমেইল দিয়েই লগইন চলবে
+            }
+          }
+          const resolvedName = (user.displayName || typedName || '').trim();
+          setUserStatus('অ্যাকাউন্ট', resolvedName ? `${resolvedName} (${activeEmail})` : activeEmail);
+          authScreen.style.display = 'none';
+          appShell.style.display = 'block';
+
+          rows = loadLocalRows(activeUid);
+          renderAllTabs();
+
+          const cloudData = await loadCloudRows(activeUid);
+          if (cloudData) {
+            rows = cloudData;
+            saveLocalRows(activeUid, rows);
+            renderAllTabs();
+            queuePublish();
+          } else {
+            await syncRowsToFirestore(activeUid, rows);
+          }
+        } else if (!activeUid || !activeUid.startsWith('local_')) {
+          activeUid = null;
+          activeEmail = '';
+          appShell.style.display = 'none';
+          authScreen.style.display = 'flex';
+          authPasswordInput.value = '';
+        }
+      });
+    } else {
+      authFeedback.textContent = t('সংযোগ নেই। ইন্টারনেট চালু করে অ্যাপটি আবার খুলুন।');
+      authFeedback.className = 'auth-feedback';
+    }
+
+    // দেশ ড্রপডাউন তৈরি (১০টি দেশ)
+    const FLAGS = {
+      'বাংলাদেশ': '🇧🇩', 'ভারত': '🇮🇳', 'পাকিস্তান': '🇵🇰', 'সৌদি আরব': '🇸🇦', 'সংযুক্ত আরব আমিরাত': '🇦🇪',
+      'কাতার': '🇶🇦', 'কুয়েত': '🇰🇼', 'ওমান': '🇴🇲', 'মালয়েশিয়া': '🇲🇾', 'যুক্তরাষ্ট্র': '🇺🇸'
+    };
+
+    function buildCountrySelect(selectedValue, onChange) {
+      const sel = document.createElement('select');
+      sel.className = 'card-control';
+
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = t('দেশ নির্বাচন করুন');
+      sel.appendChild(emptyOpt);
+
+      COUNTRIES_10.forEach(country => {
+        const opt = document.createElement('option');
+        opt.value = country;
+        opt.textContent = `${FLAGS[country] || ''} ${t(country)}`;
+        if (selectedValue === country) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      if (selectedValue && !COUNTRIES_10.includes(selectedValue)) {
+        const extraOpt = document.createElement('option');
+        extraOpt.value = selectedValue;
+        extraOpt.textContent = t(selectedValue);
+        extraOpt.selected = true;
+        sel.appendChild(extraOpt);
+      }
+
+      sel.addEventListener('change', e => onChange(e.target.value));
+      return sel;
+    }
+
+    function updateBadgesAndSummary() {
+      const listCount = rows.filter(r => r.stage === 'list').length;
+      const ongoingCount = rows.filter(r => r.stage === 'ongoing').length;
+      const completedCount = rows.filter(r => r.stage === 'completed').length;
+      const resultRows = rows.filter(r => r.stage === 'results');
+      const successCount = resultRows.filter(r => r.resultStatus === 'success').length;
+      const failedCount = resultRows.filter(r => r.resultStatus === 'failed').length;
+
+      document.getElementById('navLabelList').textContent = `${t('তালিকা')} (${toBn(listCount)})`;
+      document.getElementById('navLabelOngoing').textContent = `${t('কাজ চলছে')} (${toBn(ongoingCount)})`;
+      document.getElementById('navLabelCompleted').textContent = `${t('কাজ সম্পূর্ণ')} (${toBn(completedCount)})`;
+      document.getElementById('navLabelResults').textContent = `${t('ফলাফল')} (${toBn(resultRows.length)})`;
+
+      ongoingBadge.textContent = toBn(ongoingCount) + (lang === 'bn' ? 'টি' : '');
+      completedBadge.textContent = toBn(completedCount) + (lang === 'bn' ? 'টি' : '');
+
+      summaryTotal.textContent = toBn(resultRows.length);
+      summarySuccess.textContent = toBn(successCount);
+      summaryFailed.textContent = toBn(failedCount);
+    }
+
+    function deleteEntryById(id) {
+      rows = rows.filter(r => r.id !== id);
+      persistRows(true);
+      renderAllTabs();
+      showToast(t('হিসাব মুছে ফেলা হয়েছে'));
+    }
+
+    // ১. তালিকা ট্যাব রেন্ডার
+    function renderListTab() {
+      const q = listSearch.value.trim().toLowerCase();
+      listTableBody.innerHTML = '';
+
+      const entries = rows
+        .map((entry, idx) => ({ entry, idx }))
+        .filter(({ entry }) => entry.stage === 'list')
+        .filter(({ entry }) => {
+          if (!q) return true;
+          return entry.name.toLowerCase().includes(q) || entry.gmail.toLowerCase().includes(q);
+        });
+
+      listEmpty.style.display = entries.length === 0 ? 'block' : 'none';
+
+      const frag = document.createDocumentFragment();
+      entries.forEach(({ entry, idx }, pos) => {
+        const tr = document.createElement('tr');
+
+        const tdSl = document.createElement('td');
+        tdSl.className = 'sl-cell';
+        tdSl.textContent = toBn(pos + 1);
+
+        const tdName = document.createElement('td');
+        const inpName = document.createElement('input');
+        inpName.type = 'text';
+        inpName.className = 'cell-input';
+        inpName.value = entry.name;
+        inpName.placeholder = t('নাম লিখুন');
+        inpName.addEventListener('input', e => {
+          rows[idx].name = e.target.value;
+          persistRows(false);
+        });
+        tdName.appendChild(inpName);
+
+        const tdGmail = document.createElement('td');
+        const inpGmail = document.createElement('input');
+        inpGmail.type = 'email';
+        inpGmail.className = 'cell-input';
+        inpGmail.value = entry.gmail;
+        inpGmail.placeholder = 'example@gmail.com';
+        inpGmail.addEventListener('input', e => {
+          rows[idx].gmail = e.target.value;
+          persistRows(false);
+        });
+        tdGmail.appendChild(inpGmail);
+
+        const tdPass = document.createElement('td');
+        const inpPass = document.createElement('input');
+        inpPass.type = 'text';
+        inpPass.className = 'cell-input';
+        inpPass.value = entry.gmailPassword;
+        inpPass.placeholder = t('জিমেইল পাসওয়ার্ড');
+        inpPass.addEventListener('input', e => {
+          rows[idx].gmailPassword = e.target.value;
+          persistRows(false);
+        });
+        tdPass.appendChild(inpPass);
+
+        const tdDate = document.createElement('td');
+        const inpDate = document.createElement('input');
+        inpDate.type = 'date';
+        inpDate.className = 'cell-input';
+        inpDate.value = entry.takenDate;
+        inpDate.addEventListener('input', e => {
+          rows[idx].takenDate = e.target.value;
+          persistRows(false);
+        });
+        tdDate.appendChild(inpDate);
+
+        const tdAct = document.createElement('td');
+        tdAct.className = 'action-cell';
+
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-start';
+        startBtn.textContent = t('কাজ শুরু');
+        startBtn.addEventListener('click', () => {
+          const noGmail = !rows[idx].gmail.trim().includes('@');
+          if (noGmail || !rows[idx].gmailPassword.trim()) {
+            showToast(t('আগে জিমেইল ও পাসওয়ার্ড পূরণ করুন'), 'error');
+            (noGmail ? inpGmail : inpPass).focus();
+            return;
+          }
+          rows[idx].stage = 'ongoing';
+          persistRows(true);
+          renderAllTabs();
+          showToast(t('কাজ চলছে ট্যাবে নেওয়া হয়েছে'));
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-delete';
+        delBtn.textContent = t('মুছুন');
+        delBtn.addEventListener('click', () => deleteEntryById(entry.id));
+
+        tdAct.appendChild(startBtn);
+        tdAct.appendChild(delBtn);
+
+        tr.appendChild(tdSl);
+        tr.appendChild(tdName);
+        tr.appendChild(tdGmail);
+        tr.appendChild(tdPass);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdAct);
+        frag.appendChild(tr);
+      });
+
+      listTableBody.appendChild(frag);
+      const totalList = rows.filter(r => r.stage === 'list').length;
+      listMetaText.textContent = q
+        ? lang === 'en' ? `Matching: ${entries.length} (Total: ${totalList})` : `মিলছে: ${toBn(entries.length)} টি (মোট: ${toBn(totalList)} টি)`
+        : lang === 'en' ? `Total rows: ${totalList}` : `মোট লাইন: ${toBn(totalList)} টি`;
+    }
+
+    // ২. কাজ চলছে ট্যাব রেন্ডার
+    function renderOngoingTab() {
+      const q = ongoingSearch.value.trim().toLowerCase();
+      ongoingContainer.innerHTML = '';
+
+      const entries = rows
+        .map((entry, idx) => ({ entry, idx }))
+        .filter(({ entry }) => entry.stage === 'ongoing')
+        .filter(({ entry }) => {
+          if (!q) return true;
+          return entry.name.toLowerCase().includes(q) || entry.gmail.toLowerCase().includes(q);
+        });
+
+      if (entries.length === 0) {
+        ongoingContainer.innerHTML = `<div class="empty-box">${t('চলমান কোনো কাজ নেই।')}</div>`;
+        return;
+      }
+
+      entries.forEach(({ entry, idx }, pos) => {
+        const card = document.createElement('div');
+        card.className = 'entry-card';
+
+        const head = document.createElement('div');
+        head.className = 'card-head';
+
+        const tag = document.createElement('span');
+        tag.className = 'card-tag';
+        tag.textContent = `#${toBn(pos + 1)} • ${t('কাজ চলছে')}`;
+
+        const btns = document.createElement('div');
+        btns.className = 'card-btns';
+
+        const completeBtn = document.createElement('button');
+        completeBtn.type = 'button';
+        completeBtn.className = 'btn-sm btn-complete';
+        completeBtn.textContent = t('সম্পূর্ণ');
+        completeBtn.addEventListener('click', () => {
+          // পরের ধাপে এগুলো আর লেখা যায় না, তাই আগেই পূরণ করতে হবে
+          if (!rows[idx].capcutPassword.trim() || !rows[idx].country) {
+            showToast(t('আগে ক্যাপকাট পাসওয়ার্ড ও দেশ দিন'), 'error');
+            return;
+          }
+          rows[idx].stage = 'completed';
+          if (!rows[idx].completedDate) {
+            rows[idx].completedDate = todayISO();
+          }
+          persistRows(true);
+          renderAllTabs();
+          showToast(t('কাজ সম্পূর্ণ ট্যাবে পাঠানো হয়েছে'), 'success');
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-delete';
+        delBtn.textContent = t('মুছুন');
+        delBtn.addEventListener('click', () => deleteEntryById(entry.id));
+
+        btns.appendChild(completeBtn);
+        btns.appendChild(delBtn);
+        head.appendChild(tag);
+        head.appendChild(btns);
+
+        const g1 = document.createElement('div');
+        g1.className = 'card-grid';
+
+        const fName = document.createElement('div');
+        fName.className = 'field-box';
+        fName.innerHTML = `<span class="field-label">${t('নাম')}</span>`;
+        const iName = document.createElement('input');
+        iName.type = 'text';
+        iName.className = 'card-control';
+        iName.value = entry.name;
+        iName.placeholder = t('নাম');
+        iName.addEventListener('input', e => {
+          rows[idx].name = e.target.value;
+          persistRows(false);
+        });
+        fName.appendChild(iName);
+
+        const fGmail = document.createElement('div');
+        fGmail.className = 'field-box';
+        fGmail.innerHTML = `<span class="field-label">${t('জিমেইল')}</span>`;
+        const iGmail = document.createElement('input');
+        iGmail.type = 'email';
+        iGmail.className = 'card-control';
+        iGmail.value = entry.gmail;
+        iGmail.placeholder = 'example@gmail.com';
+        iGmail.addEventListener('input', e => {
+          rows[idx].gmail = e.target.value;
+          persistRows(false);
+        });
+        fGmail.appendChild(iGmail);
+
+        g1.appendChild(fName);
+        g1.appendChild(fGmail);
+
+        const g2 = document.createElement('div');
+        g2.className = 'card-grid';
+
+        const fPass = document.createElement('div');
+        fPass.className = 'field-box';
+        fPass.innerHTML = `<span class="field-label">${t('জিমেইল পাসওয়ার্ড')}</span>`;
+        const iPass = document.createElement('input');
+        iPass.type = 'text';
+        iPass.className = 'card-control';
+        iPass.value = entry.gmailPassword;
+        iPass.placeholder = t('জিমেইল পাসওয়ার্ড');
+        iPass.addEventListener('input', e => {
+          rows[idx].gmailPassword = e.target.value;
+          persistRows(false);
+        });
+        fPass.appendChild(iPass);
+
+        const fDate = document.createElement('div');
+        fDate.className = 'field-box';
+        fDate.innerHTML = `<span class="field-label">${t('নেওয়ার তারিখ')}</span>`;
+        const iDate = document.createElement('input');
+        iDate.type = 'date';
+        iDate.className = 'card-control';
+        iDate.value = entry.takenDate;
+        iDate.addEventListener('input', e => {
+          rows[idx].takenDate = e.target.value;
+          persistRows(false);
+        });
+        fDate.appendChild(iDate);
+
+        const fCapOn = document.createElement('div');
+        fCapOn.className = 'field-box';
+        fCapOn.innerHTML = `<span class="field-label">${t('ক্যাপকাট পাসওয়ার্ড')}</span>`;
+        const iCapOn = document.createElement('input');
+        iCapOn.type = 'text';
+        iCapOn.className = 'card-control';
+        iCapOn.value = entry.capcutPassword;
+        iCapOn.placeholder = t('ক্যাপকাট পাসওয়ার্ড লিখুন');
+        iCapOn.addEventListener('input', e => {
+          rows[idx].capcutPassword = e.target.value;
+          persistRows(false);
+        });
+        fCapOn.appendChild(iCapOn);
+
+        const fCountryOn = document.createElement('div');
+        fCountryOn.className = 'field-box';
+        fCountryOn.innerHTML = `<span class="field-label">${t('দেশ')}</span>`;
+        const selOn = buildCountrySelect(entry.country, val => {
+          rows[idx].country = val;
+          persistRows(false);
+        });
+        fCountryOn.appendChild(selOn);
+
+        iName.readOnly = true;
+        iGmail.readOnly = true;
+        g2.appendChild(fCapOn);
+        g2.appendChild(fCountryOn);
+
+        card.appendChild(head);
+        card.appendChild(g1);
+        card.appendChild(g2);
+        ongoingContainer.appendChild(card);
+      });
+    }
+
+    // দেওয়া ঘরটি ছাড়া বাকি সব শুধু দেখার
+    function lockFields(card, editable) {
+      card.querySelectorAll('input, select').forEach(el => {
+        if (el === editable) return;
+        if (el.tagName === 'SELECT') {
+          el.disabled = true;
+        } else {
+          el.readOnly = true;
+          if (el.type === 'date') el.tabIndex = -1;
+        }
+      });
+    }
+
+    // লেবেল লুকিয়ে ঘরের ভেতরেই নাম দেখানো
+    function compactFields(card) {
+      card.querySelectorAll('.field-box').forEach(box => {
+        const label = box.querySelector('.field-label');
+        const input = box.querySelector('input, select');
+        input.title = label.textContent;
+        if (input.type === 'date') {
+          box.classList.add('date-box');
+          label.textContent = t(label.textContent === t('নেওয়ার তারিখ') ? 'নেওয়া' : 'সম্পন্ন');
+        } else if (input.tagName === 'INPUT') {
+          input.placeholder = label.textContent;
+        }
+      });
+    }
+
+    // ৩. কাজ সম্পূর্ণ ট্যাব রেন্ডার
+    function renderCompletedTab() {
+      const q = completedSearch.value.trim().toLowerCase();
+      completedContainer.innerHTML = '';
+
+      const entries = rows
+        .map((entry, idx) => ({ entry, idx }))
+        .filter(({ entry }) => entry.stage === 'completed')
+        .filter(({ entry }) => {
+          if (!q) return true;
+          return (
+            entry.name.toLowerCase().includes(q) ||
+            entry.gmail.toLowerCase().includes(q) ||
+            entry.country.toLowerCase().includes(q)
+          );
+        });
+
+      if (entries.length === 0) {
+        completedContainer.innerHTML = `<div class="empty-box">${t('সম্পূর্ণ হওয়া কোনো কাজ নেই।')}</div>`;
+        return;
+      }
+
+      entries.forEach(({ entry, idx }, pos) => {
+        const card = document.createElement('div');
+        card.className = 'entry-card completed';
+
+        const head = document.createElement('div');
+        head.className = 'card-head';
+
+        const tag = document.createElement('span');
+        tag.className = 'card-tag';
+        tag.textContent = `#${toBn(pos + 1)} • ${t('কাজ সম্পূর্ণ')}`;
+
+        const btns = document.createElement('div');
+        btns.className = 'card-btns';
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'btn-sm btn-success-state';
+        okBtn.textContent = t('সাকসেসফুল');
+        okBtn.addEventListener('click', () => {
+          rows[idx].stage = 'results';
+          rows[idx].resultStatus = 'success';
+          if (!rows[idx].completedDate) rows[idx].completedDate = todayISO();
+          persistRows(true);
+          renderAllTabs();
+          showToast(t('সাকসেসফুল ফলাফলে যুক্ত হয়েছে'), 'success');
+        });
+
+        const failBtn = document.createElement('button');
+        failBtn.type = 'button';
+        failBtn.className = 'btn-sm btn-fail-state';
+        failBtn.textContent = t('সাকসেসফুল হয়নি');
+        failBtn.addEventListener('click', () => {
+          rows[idx].stage = 'results';
+          rows[idx].resultStatus = 'failed';
+          if (!rows[idx].completedDate) rows[idx].completedDate = todayISO();
+          persistRows(true);
+          renderAllTabs();
+          showToast(t('সাকসেসফুল হয়নি ফলাফলে যুক্ত হয়েছে'), 'error');
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-delete';
+        delBtn.textContent = t('মুছুন');
+        delBtn.addEventListener('click', () => deleteEntryById(entry.id));
+
+        btns.appendChild(okBtn);
+        btns.appendChild(failBtn);
+        btns.appendChild(delBtn);
+        head.appendChild(tag);
+        head.appendChild(btns);
+
+        const g1 = document.createElement('div');
+        g1.className = 'card-grid';
+
+        const fName = document.createElement('div');
+        fName.className = 'field-box';
+        fName.innerHTML = `<span class="field-label">${t('নাম')}</span>`;
+        const iName = document.createElement('input');
+        iName.type = 'text';
+        iName.className = 'card-control';
+        iName.value = entry.name;
+        iName.addEventListener('input', e => {
+          rows[idx].name = e.target.value;
+          persistRows(false);
+        });
+        fName.appendChild(iName);
+
+        const fGmail = document.createElement('div');
+        fGmail.className = 'field-box';
+        fGmail.innerHTML = `<span class="field-label">${t('জিমেইল')}</span>`;
+        const iGmail = document.createElement('input');
+        iGmail.type = 'email';
+        iGmail.className = 'card-control';
+        iGmail.value = entry.gmail;
+        iGmail.addEventListener('input', e => {
+          rows[idx].gmail = e.target.value;
+          persistRows(false);
+        });
+        fGmail.appendChild(iGmail);
+
+        g1.appendChild(fName);
+        g1.appendChild(fGmail);
+
+        const g2 = document.createElement('div');
+        g2.className = 'card-grid';
+
+        const fGPass = document.createElement('div');
+        fGPass.className = 'field-box';
+        fGPass.innerHTML = `<span class="field-label">${t('জিমেইল পাসওয়ার্ড')}</span>`;
+        const iGPass = document.createElement('input');
+        iGPass.type = 'text';
+        iGPass.className = 'card-control';
+        iGPass.value = entry.gmailPassword;
+        iGPass.addEventListener('input', e => {
+          rows[idx].gmailPassword = e.target.value;
+          persistRows(false);
+        });
+        fGPass.appendChild(iGPass);
+
+        const fTDate = document.createElement('div');
+        fTDate.className = 'field-box';
+        fTDate.innerHTML = `<span class="field-label">${t('নেওয়ার তারিখ')}</span>`;
+        const iTDate = document.createElement('input');
+        iTDate.type = 'date';
+        iTDate.className = 'card-control';
+        iTDate.value = entry.takenDate;
+        iTDate.addEventListener('input', e => {
+          rows[idx].takenDate = e.target.value;
+          persistRows(false);
+        });
+        fTDate.appendChild(iTDate);
+
+        g2.appendChild(fGPass);
+
+        const g3 = document.createElement('div');
+        g3.className = 'card-grid';
+
+        const fCap = document.createElement('div');
+        fCap.className = 'field-box';
+        fCap.innerHTML = `<span class="field-label">${t('ক্যাপকাট পাসওয়ার্ড')}</span>`;
+        const iCap = document.createElement('input');
+        iCap.type = 'text';
+        iCap.className = 'card-control';
+        iCap.value = entry.capcutPassword;
+        iCap.placeholder = t('ক্যাপকাট পাসওয়ার্ড লিখুন');
+        iCap.addEventListener('input', e => {
+          rows[idx].capcutPassword = e.target.value;
+          persistRows(false);
+        });
+        fCap.appendChild(iCap);
+
+        const fCountry = document.createElement('div');
+        fCountry.className = 'field-box';
+        fCountry.innerHTML = `<span class="field-label">${t('দেশ')}</span>`;
+        const selCountry = buildCountrySelect(entry.country, val => {
+          rows[idx].country = val;
+          persistRows(false);
+        });
+        fCountry.appendChild(selCountry);
+
+        g3.appendChild(fCap);
+        g3.appendChild(fCountry);
+
+        const g4 = document.createElement('div');
+        g4.className = 'card-grid';
+
+        const fDoneDate = document.createElement('div');
+        fDoneDate.className = 'field-box';
+        fDoneDate.innerHTML = `<span class="field-label">${t('সম্পন্ন হওয়ার তারিখ')}</span>`;
+        const iDoneDate = document.createElement('input');
+        iDoneDate.type = 'date';
+        iDoneDate.className = 'card-control';
+        iDoneDate.value = entry.completedDate || todayISO();
+        if (!rows[idx].completedDate) {
+          rows[idx].completedDate = iDoneDate.value;
+          saveLocalRows(activeUid, rows);
+        }
+        iDoneDate.addEventListener('input', e => {
+          rows[idx].completedDate = e.target.value;
+          persistRows(false);
+        });
+        fDoneDate.appendChild(iDoneDate);
+
+        g4.appendChild(fDoneDate);
+
+        card.appendChild(head);
+        card.appendChild(g1);
+        card.appendChild(g2);
+        card.appendChild(g3);
+        card.appendChild(g4);
+        lockFields(card, iDoneDate);
+        compactFields(card);
+        completedContainer.appendChild(card);
+      });
+    }
+
+    // ৪. ফলাফল ট্যাব রেন্ডার
+    function renderResultsTab() {
+      const q = resultsSearch.value.trim().toLowerCase();
+      resultsContainer.innerHTML = '';
+
+      const entries = rows
+        .map((entry, idx) => ({ entry, idx }))
+        .filter(({ entry }) => entry.stage === 'results')
+        .filter(({ entry }) => {
+          if (resultFilter !== 'all' && entry.resultStatus !== resultFilter) return false;
+          if (!q) return true;
+          return (
+            entry.name.toLowerCase().includes(q) ||
+            entry.gmail.toLowerCase().includes(q) ||
+            entry.country.toLowerCase().includes(q)
+          );
+        });
+
+      if (entries.length === 0) {
+        resultsContainer.innerHTML = `<div class="empty-box">${t('এই ফিল্টারে কোনো ফলাফল নেই।')}</div>`;
+        return;
+      }
+
+      // সব ফলাফল: বামে সাকসেসফুল, ডানে সাকসেসফুল হয়নি। ফিল্টার করলে দুই কলামে ছোট কার্ড।
+      const grid = document.createElement('div');
+      grid.className = 'results-grid';
+      resultsContainer.appendChild(grid);
+      const columns = {};
+      if (resultFilter === 'all') {
+        ['success', 'failed'].forEach(status => {
+          const col = document.createElement('div');
+          col.className = 'results-col';
+          const title = document.createElement('div');
+          title.className = 'col-title' + (status === 'failed' ? ' failed' : '');
+          title.textContent = t(status === 'failed' ? 'সাকসেসফুল হয়নি' : 'সাকসেসফুল');
+          col.appendChild(title);
+          if (!entries.some(({ entry }) => (entry.resultStatus === 'failed') === (status === 'failed'))) {
+            col.insertAdjacentHTML('beforeend', `<div class="empty-box col-empty">${t('কোনো ফলাফল নেই।')}</div>`);
+          }
+          grid.appendChild(col);
+          columns[status] = col;
+        });
+      }
+
+      entries.forEach(({ entry, idx }) => {
+        const isOk = entry.resultStatus === 'success';
+        const card = document.createElement('div');
+        card.className = 'result-card' + (isOk ? '' : ' failed');
+
+        const head = document.createElement('div');
+        head.className = 'card-head';
+
+        const badge = document.createElement('span');
+        badge.className = 'status-badge';
+        badge.textContent = (isOk ? '✓ ' : '✕ ') + t(isOk ? 'সাকসেসফুল' : 'সাকসেসফুল হয়নি');
+
+        const btns = document.createElement('div');
+        btns.className = 'card-btns';
+
+        const toggleStatusBtn = document.createElement('button');
+        toggleStatusBtn.type = 'button';
+        toggleStatusBtn.className = 'btn-sm btn-secondary';
+        toggleStatusBtn.textContent = t(isOk ? 'অসফল' : 'সফল');
+        toggleStatusBtn.addEventListener('click', () => {
+          rows[idx].resultStatus = isOk ? 'failed' : 'success';
+          persistRows(true);
+          renderAllTabs();
+          showToast(t('ফলাফলের স্ট্যাটাস আপডেট হয়েছে'));
+        });
+
+        const backToCompBtn = document.createElement('button');
+        backToCompBtn.type = 'button';
+        backToCompBtn.className = 'btn-sm btn-secondary';
+        backToCompBtn.textContent = t('ফেরত');
+        backToCompBtn.addEventListener('click', () => {
+          rows[idx].stage = 'completed';
+          persistRows(true);
+          renderAllTabs();
+        });
+
+
+        btns.appendChild(toggleStatusBtn);
+        btns.appendChild(backToCompBtn);
+        head.appendChild(badge);
+        head.appendChild(btns);
+
+        const g1 = document.createElement('div');
+        g1.className = 'card-grid';
+
+        const fName = document.createElement('div');
+        fName.className = 'field-box';
+        fName.innerHTML = `<span class="field-label">${t('নাম')}</span>`;
+        const iName = document.createElement('input');
+        iName.type = 'text';
+        iName.className = 'card-control';
+        iName.value = entry.name;
+        iName.addEventListener('input', e => {
+          rows[idx].name = e.target.value;
+          persistRows(false);
+        });
+        fName.appendChild(iName);
+
+        const fGmail = document.createElement('div');
+        fGmail.className = 'field-box';
+        fGmail.innerHTML = `<span class="field-label">${t('জিমেইল')}</span>`;
+        const iGmail = document.createElement('input');
+        iGmail.type = 'email';
+        iGmail.className = 'card-control';
+        iGmail.value = entry.gmail;
+        iGmail.addEventListener('input', e => {
+          rows[idx].gmail = e.target.value;
+          persistRows(false);
+        });
+        fGmail.appendChild(iGmail);
+
+        g1.appendChild(fName);
+        g1.appendChild(fGmail);
+
+        const g2 = document.createElement('div');
+        g2.className = 'card-grid';
+
+        const fGPass = document.createElement('div');
+        fGPass.className = 'field-box';
+        fGPass.innerHTML = `<span class="field-label">${t('জিমেইল পাসওয়ার্ড')}</span>`;
+        const iGPass = document.createElement('input');
+        iGPass.type = 'text';
+        iGPass.className = 'card-control';
+        iGPass.value = entry.gmailPassword;
+        iGPass.addEventListener('input', e => {
+          rows[idx].gmailPassword = e.target.value;
+          persistRows(false);
+        });
+        fGPass.appendChild(iGPass);
+
+        const fCap = document.createElement('div');
+        fCap.className = 'field-box';
+        fCap.innerHTML = `<span class="field-label">${t('ক্যাপকাট পাসওয়ার্ড')}</span>`;
+        const iCap = document.createElement('input');
+        iCap.type = 'text';
+        iCap.className = 'card-control';
+        iCap.value = entry.capcutPassword;
+        iCap.addEventListener('input', e => {
+          rows[idx].capcutPassword = e.target.value;
+          persistRows(false);
+        });
+        fCap.appendChild(iCap);
+
+        g2.appendChild(fGPass);
+        g2.appendChild(fCap);
+
+        const g3 = document.createElement('div');
+        g3.className = 'card-grid';
+
+        const fCountry = document.createElement('div');
+        fCountry.className = 'field-box';
+        fCountry.innerHTML = `<span class="field-label">${t('দেশ')}</span>`;
+        const selCountry = buildCountrySelect(entry.country, val => {
+          rows[idx].country = val;
+          persistRows(false);
+        });
+        fCountry.appendChild(selCountry);
+
+        const fDone = document.createElement('div');
+        fDone.className = 'field-box';
+        fDone.innerHTML = `<span class="field-label">${t('নেওয়ার তারিখ')}</span>`;
+        const iDone = document.createElement('input');
+        iDone.type = 'date';
+        iDone.className = 'card-control';
+        iDone.value = entry.takenDate || '';
+        fDone.appendChild(iDone);
+
+        g3.appendChild(fCountry);
+        g3.appendChild(fDone);
+
+        card.appendChild(head);
+        card.appendChild(g1);
+        card.appendChild(g2);
+        card.appendChild(g3);
+        lockFields(card);
+        compactFields(card);
+        (columns[isOk ? 'success' : 'failed'] || grid).appendChild(card);
+      });
+    }
+
+    function renderAllTabs() {
+      updateBadgesAndSummary();
+      renderListTab();
+      renderOngoingTab();
+      renderCompletedTab();
+      renderResultsTab();
+      renderViewer();
+      recordHistory();
+    }
+
+    // নতুন লাইন যুক্ত করা
+    addRowBtn.addEventListener('click', () => {
+      listSearch.value = '';
+      rows.push(normalizeEntry({
+        name: '',
+        gmail: '',
+        gmailPassword: '',
+        takenDate: todayISO(),
+        stage: 'list'
+      }, rows.length));
+      persistRows(true);
+      renderAllTabs();
+
+      const firstInputs = listTableBody.querySelectorAll('tr td:nth-child(2) input');
+      if (firstInputs.length > 0) {
+        const lastInput = firstInputs[firstInputs.length - 1];
+        lastInput.focus();
+        lastInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    // সার্চ ও ফিল্টার ইভেন্ট
+    listSearch.addEventListener('input', renderListTab);
+    ongoingSearch.addEventListener('input', renderOngoingTab);
+    completedSearch.addEventListener('input', renderCompletedTab);
+    resultsSearch.addEventListener('input', renderResultsTab);
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        resultFilter = btn.getAttribute('data-filter') || 'all';
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderResultsTab();
+      });
+    });
+
+    // নিচের ৪টি ট্যাব পরিবর্তন
+    const navItems = document.querySelectorAll('.nav-item');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    navItems.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetPanel = btn.getAttribute('data-panel');
+        navItems.forEach(item => item.classList.remove('active'));
+        tabPanels.forEach(panel => panel.classList.remove('active'));
+        btn.classList.add('active');
+        const el = document.getElementById(targetPanel);
+        if (el) el.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // স্ট্যাটাস লেখা (ভাষা বদলালে আবার আঁকা হয়)
+    let syncKey = 'সিঙ্ক প্রস্তুত';
+    let userStatus = null;
+    function setSync(key) {
+      syncKey = key;
+      syncStatusPill.textContent = t(key);
+    }
+    function setUserStatus(label, detail) {
+      userStatus = [label, detail];
+      userStatusText.textContent = `${t(label)}: ${detail}`;
+    }
+
+    // HTML-এ আগে থেকে থাকা লেখাগুলো মনে রাখা
+    const staticTexts = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const bn = node.nodeValue.trim();
+      if (tr(bn) && !node.parentElement.closest('script')) {
+        staticTexts.push({ node, bn, raw: node.nodeValue });
+      }
+    }
+    const staticAttrs = [];
+    document.querySelectorAll('[placeholder], [title]').forEach(el => {
+      ['placeholder', 'title', 'aria-label'].forEach(attr => {
+        const bn = el.getAttribute(attr);
+        if (bn && tr(bn)) staticAttrs.push({ el, attr, bn });
+      });
+    });
+
+    function applyLanguage(next) {
+      lang = next === 'en' ? 'en' : 'bn';
+      storageSet(LANG_KEY, lang);
+      document.documentElement.lang = lang;
+      staticTexts.forEach(({ node, bn, raw }) => { node.nodeValue = raw.replace(bn, t(bn)); });
+      staticAttrs.forEach(({ el, attr, bn }) => el.setAttribute(attr, t(bn)));
+      authModeHint.textContent = t(authMode === 'login' ? 'অ্যাকাউন্ট থাকলে লগইন করুন' : 'নতুন অ্যাকাউন্ট খুলতে নাম, ইমেইল ও পাসওয়ার্ড দিন');
+      authSubmitBtn.textContent = t(authMode === 'login' ? 'লগইন করুন' : 'সাইন আপ করুন');
+      authFeedback.textContent = '';
+      authLangToggle.textContent = lang === 'en' ? '🌐 বাংলা' : '🌐 English';
+      langToggle.textContent = lang === 'en' ? '🌐 Language: বাংলা' : '🌐 ভাষা: English';
+      setSync(syncKey);
+      if (userStatus) setUserStatus(userStatus[0], userStatus[1]);
+      applyTheme(document.body.classList.contains('dark-theme'));
+      renderAllTabs();
+    }
+
+    const toggleLanguage = () => applyLanguage(lang === 'en' ? 'bn' : 'en');
+    authLangToggle.addEventListener('click', toggleLanguage);
+    langToggle.addEventListener('click', toggleLanguage);
+
+    // ☰ মেনু খোলা ও বন্ধ
+    function setMenu(open) {
+      appMenu.classList.toggle('open', open);
+      menuBtn.setAttribute('aria-expanded', String(open));
+    }
+    menuBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      setMenu(!appMenu.classList.contains('open'));
+    });
+    document.addEventListener('click', e => {
+      if (!appMenu.contains(e.target)) setMenu(false);
+    });
+    logoutBtn.addEventListener('click', () => setMenu(false));
+
+    // ---------- হিস্টোরি: শুধু জিমেইল ও জিমেইল পাসওয়ার্ড ----------
+    const $ = id => document.getElementById(id);
+
+    // হিস্টোরি আলাদা জায়গায় থাকে। তালিকা থেকে মুছলেও এখানে থাকে, শুধু এখান থেকে মুছলে যায়।
+    let hist = { uid: null, items: {}, cloudReady: false };
+    let histTimer = null;
+    const histKey = uid => `amar_hisab_history_v1_${uid}`;
+    const histRef = uid => fs.doc(db, 'users', uid, 'hisab', 'history');
+
+    function saveHistory() {
+      storageSet(histKey(hist.uid), JSON.stringify(hist.items));
+      clearTimeout(histTimer);
+      if (!hist.cloudReady) return;
+      const { uid, items } = hist;
+      histTimer = setTimeout(() => {
+        fs.setDoc(histRef(uid), { items }).catch(() => showToast(t('হিস্টোরি ক্লাউডে সেভ হয়নি'), 'error'));
+      }, 600);
+    }
+
+    async function loadCloudHistory(uid) {
+      if (!firebaseReady || !db || uid.startsWith('local_')) return;
+      try {
+        const snap = await fs.getDoc(histRef(uid));
+        if (hist.uid !== uid) return;
+        const cloud = snap.exists() ? snap.data().items || {} : {};
+        Object.entries(cloud).forEach(([id, item]) => {
+          const local = hist.items[id];
+          if (!local || item.deleted || (!local.deleted && item.at > local.at)) hist.items[id] = item;
+        });
+        hist.cloudReady = true;
+        saveHistory();
+        if ($('historySheet').classList.contains('open')) renderHistory();
+      } catch (err) {
+        // অফলাইনে শুধু ফোনের হিস্টোরি দেখাবে
+      }
+    }
+
+    function recordHistory() {
+      if (!activeUid) return;
+      if (hist.uid !== activeUid) {
+        let items = {};
+        try {
+          items = JSON.parse(storageGet(histKey(activeUid)) || '{}');
+        } catch (err) {
+          items = {};
+        }
+        hist = { uid: activeUid, items, cloudReady: false };
+        loadCloudHistory(activeUid);
+      }
+      let changed = false;
+      rows.forEach(r => {
+        const old = hist.items[r.id];
+        if ((old && old.deleted) || !(r.gmail || r.gmailPassword)) return;
+        if (old && old.gmail === r.gmail && old.pass === r.gmailPassword) return;
+        hist.items[r.id] = { gmail: r.gmail, pass: r.gmailPassword, at: Date.now() };
+        changed = true;
+      });
+      if (changed) saveHistory();
+    }
+
+    function renderHistory() {
+      const q = $('historySearch').value.trim().toLowerCase();
+      const body = $('historyBody');
+      body.innerHTML = '';
+      const found = Object.entries(hist.items)
+        .filter(([, v]) => !v.deleted)
+        .filter(([, v]) => !q || v.gmail.toLowerCase().includes(q) || v.pass.toLowerCase().includes(q))
+        .sort((a, b) => b[1].at - a[1].at);
+      if (!found.length) {
+        addNote(body, 'কিছু পাওয়া যায়নি।');
+        return;
+      }
+      found.forEach(([id, v]) => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        [['জিমেইল', v.gmail], ['জিমেইল পাসওয়ার্ড', v.pass]].forEach(([label, value]) => {
+          const small = document.createElement('small');
+          small.textContent = t(label);
+          const line = document.createElement('div');
+          line.textContent = value || '—';
+          item.append(small, line);
+        });
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn-delete';
+        del.textContent = t('মুছুন');
+        let sure = false;
+        del.addEventListener('click', () => {
+          if (!sure) {
+            sure = true;
+            del.textContent = t('নিশ্চিত? আবার চাপুন');
+            return;
+          }
+          hist.items[id] = { deleted: true };
+          saveHistory();
+          renderHistory();
+        });
+        item.appendChild(del);
+        body.appendChild(item);
+      });
+    }
+
+    function addNote(parent, text) {
+      const box = document.createElement('div');
+      box.className = 'empty-box';
+      box.textContent = t(text);
+      parent.appendChild(box);
+    }
+
+    $('historyBtn').addEventListener('click', () => {
+      setMenu(false);
+      $('historySearch').value = '';
+      renderHistory();
+      $('historySheet').classList.add('open');
+    });
+    $('historySearch').addEventListener('input', renderHistory);
+    $('historyClose').addEventListener('click', () => $('historySheet').classList.remove('open'));
+
+    // ---------- ইউজারের দেখার পর্দা (পাসওয়ার্ড নেই) ----------
+    let me = null;
+    let myItems = null; // null = লোড হচ্ছে
+
+    function stateOf(item) {
+      if (item.stage === 'ongoing') return ['প্রসেসিং এ আছে', ''];
+      if (item.stage === 'completed') return ['কাজ সম্পন্ন হয়েছে', ''];
+      if (item.stage === 'results') {
+        return item.result === 'failed' ? ['সাকসেসফুল হয়নি', 'failed'] : ['সাকসেসফুল', 'success'];
+      }
+      return ['অপেক্ষায় আছে', ''];
+    }
+
+    function renderViewer() {
+      const panel = $('viewerPanel');
+      panel.innerHTML = '';
+      if (!me || isAdmin()) return;
+
+      const items = myItems || [];
+      [['list', 'navLabelList', 'তালিকা'], ['ongoing', 'navLabelOngoing', 'কাজ চলছে'],
+        ['completed', 'navLabelCompleted', 'কাজ সম্পূর্ণ'], ['results', 'navLabelResults', 'ফলাফল']].forEach(([stage, id, label]) => {
+        $(id).textContent = `${t(label)} (${toBn(items.filter(i => i.stage === stage).length)})`;
+      });
+
+      if (!me.emailVerified) return addNote(panel, 'আপনার হিসাব দেখতে আগে ইমেইল যাচাই করুন।');
+      if (myItems === null) return addNote(panel, 'লোড হচ্ছে...');
+
+      const stage = document.querySelector('.tab-panel.active').id.replace('panel-', '');
+      const shown = items.filter(i => i.stage === stage);
+      if (!shown.length) return addNote(panel, 'এই ট্যাবে আপনার কোনো হিসাব নেই।');
+      shown.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'history-item';
+        if (item.pos) {
+          const serial = document.createElement('span');
+          serial.className = 'serial';
+          serial.textContent = `#${toBn(item.pos)}`;
+          card.appendChild(serial);
+        }
+        const add = (label, value) => {
+          if (!value) return;
+          const small = document.createElement('small');
+          small.textContent = t(label);
+          const line = document.createElement('div');
+          line.textContent = value;
+          card.append(small, line);
+        };
+        add('জিমেইল', item.gmail);
+        const [label, kind] = stateOf(item);
+        const state = document.createElement('span');
+        state.className = 'state ' + kind;
+        state.textContent = t(label);
+        card.appendChild(state);
+        if (kind) {
+          const note = document.createElement('div');
+          note.className = 'result-note ' + kind;
+          note.textContent = t(kind === 'failed'
+            ? 'দুঃখিত, আপনার অ্যাকাউন্টটি গ্রহণ করা সম্ভব হয়নি, এটি আর সম্পন্ন করা যাবে না। 🚫'
+            : 'অভিনন্দন! আপনার অ্যাকাউন্ট সফলভাবে সম্পন্ন হয়েছে। 🎉');
+          card.appendChild(note);
+        }
+        panel.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', renderViewer));
+
+    // ---------- ব্যালেন্স ও পেমেন্ট ----------
+    let payments = new Map(); // gmail -> [{ id, amount, date, paid }]
+    let paymentsLoaded = false;
+
+    const moneyOpen = () => $('moneySheet').classList.contains('open');
+    const taka = n => `৳${toBn(n)}`;
+
+    function watchPayments(user) {
+      const fail = () => showToast(t('ব্যালেন্স লোড হয়নি। Firestore Rules চেক করুন।'), 'error');
+      const done = entries => {
+        payments = new Map(entries);
+        paymentsLoaded = true;
+        if (moneyOpen()) renderMoney();
+      };
+      if (isAdmin()) {
+        if (!user.emailVerified) return;
+        baseSubs.push(fs.onSnapshot(fs.collection(db, 'payments'),
+          snap => done(snap.docs.map(d => [d.id, d.data().items || []])), fail));
+      } else if (user.emailVerified) {
+        const gmail = user.email.toLowerCase();
+        baseSubs.push(fs.onSnapshot(fs.doc(db, 'payments', gmail),
+          snap => done([[gmail, snap.exists() ? snap.data().items || [] : []]]), fail));
+      }
+    }
+
+    function fillUsers() {
+      const select = $('moneyUser');
+      const chosen = select.value;
+      const names = new Map();
+      rows.forEach(r => {
+        const gmail = r.gmail.trim().toLowerCase();
+        if (/^[^\s/@]+@[^\s/@]+\.[a-z]{2,}$/.test(gmail)) names.set((r.owner || gmail).toLowerCase(), r.name);
+      });
+      chatList.forEach(c => names.set(c.email.toLowerCase(), c.name || names.get(c.email.toLowerCase()) || ''));
+      select.innerHTML = '';
+      select.add(new Option(t('ইউজার বাছাই করুন'), ''));
+      names.forEach((name, gmail) => select.add(new Option(name ? `${name} (${gmail})` : gmail, gmail)));
+      select.value = names.has(chosen) ? chosen : '';
+    }
+
+    async function savePayments(gmail, items) {
+      try {
+        await fs.setDoc(fs.doc(db, 'payments', gmail), { items });
+        return true;
+      } catch (err) {
+        showToast(t('পেমেন্ট সেভ হয়নি। Firestore Rules চেক করুন।'), 'error');
+        return false;
+      }
+    }
+
+    function renderMoney() {
+      const list = $('moneyList');
+      list.innerHTML = '';
+      $('moneyForm').classList.toggle('show', Boolean(isAdmin() && me.emailVerified));
+      if (!me.emailVerified) return addNote(list, 'আগে ইমেইল যাচাই করুন।');
+      if (!paymentsLoaded) return addNote(list, 'লোড হচ্ছে...');
+
+      const all = [];
+      payments.forEach((items, gmail) => items.forEach(item => all.push({ ...item, gmail })));
+      const sum = paid => all.filter(p => p.paid === paid).reduce((n, p) => n + p.amount, 0);
+      const totals = document.createElement('div');
+      totals.className = 'money-total';
+      [[isAdmin() ? 'দিতে হবে' : 'পাবেন', sum(false), 'bad'], [isAdmin() ? 'দেওয়া হয়েছে' : 'পেয়েছেন', sum(true), 'ok']].forEach(([label, value, kind]) => {
+        const box = document.createElement('div');
+        box.className = `summary-card ${kind}`;
+        box.innerHTML = '<div class="summary-label"></div><div class="summary-value"></div>';
+        box.firstChild.textContent = t(label);
+        box.lastChild.textContent = taka(value);
+        totals.appendChild(box);
+      });
+      list.appendChild(totals);
+      if (!all.length) return addNote(list, 'কোনো পেমেন্ট নেই।');
+
+      // বাকি পেমেন্ট আগে
+      all.sort((a, b) => Number(a.paid) - Number(b.paid) || a.date.localeCompare(b.date));
+      all.forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        const top = document.createElement('div');
+        top.textContent = `${taka(p.amount)} • ${p.date}`;
+        const who = document.createElement('small');
+        who.textContent = isAdmin() ? p.gmail : '';
+        const state = document.createElement('span');
+        state.className = 'state ' + (p.paid ? 'success' : '');
+        state.textContent = p.paid ? '✅ ' + t('টাকা পাঠানো হয়েছে') : '⏳ ' + t('বাকি আছে');
+        item.append(who, top, state);
+        const owner = isAdmin() && chatList.find(c => c.email.toLowerCase() === p.gmail);
+        if (owner && owner.bkash) item.appendChild(bkashLine(owner.bkash));
+        if (isAdmin()) {
+          const actions = document.createElement('div');
+          actions.className = 'money-actions';
+          const tickBtn = document.createElement('button');
+          tickBtn.type = 'button';
+          tickBtn.className = 'btn-sm ' + (p.paid ? 'btn-secondary' : 'btn-complete');
+          tickBtn.textContent = p.paid ? t('ঠিক চিহ্ন তুলুন') : '✓ ' + t('টাকা দিয়েছি');
+          tickBtn.addEventListener('click', () => savePayments(p.gmail,
+            payments.get(p.gmail).map(x => (x.id === p.id ? { ...x, paid: !x.paid } : x))));
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn-delete';
+          del.textContent = t('মুছুন');
+          let sure = false;
+          del.addEventListener('click', () => {
+            if (!sure) {
+              sure = true;
+              del.textContent = t('নিশ্চিত? আবার চাপুন');
+              return;
+            }
+            savePayments(p.gmail, payments.get(p.gmail).filter(x => x.id !== p.id));
+          });
+          actions.append(tickBtn, del);
+          item.appendChild(actions);
+        }
+        list.appendChild(item);
+      });
+    }
+
+    $('moneyBtn').addEventListener('click', () => {
+      setMenu(false);
+      if (!me) {
+        showToast(t('ব্যালেন্স দেখতে ইন্টারনেট চালু রেখে লগইন করুন'), 'error');
+        return;
+      }
+      if (isAdmin()) {
+        fillUsers();
+        showMoneyBkash();
+        if (!$('moneyDate').value) $('moneyDate').value = todayISO();
+      }
+      $('myBkash').classList.toggle('show', !isAdmin());
+      $('myBkashInput').value = (ownChat && ownChat.bkash) || '';
+      renderMoney();
+      $('moneySheet').classList.add('open');
+    });
+    function showMoneyBkash() {
+      $('moneyBkash').innerHTML = '';
+      const user = chatList.find(c => c.email.toLowerCase() === $('moneyUser').value);
+      if (!$('moneyUser').value) return;
+      if (user && user.bkash) $('moneyBkash').appendChild(bkashLine(user.bkash));
+      else addNote($('moneyBkash'), 'এই ইউজার বিকাশ নাম্বার দেননি।');
+    }
+    $('moneyUser').addEventListener('change', showMoneyBkash);
+    $('moneyClose').addEventListener('click', () => $('moneySheet').classList.remove('open'));
+
+    $('moneyForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const gmail = $('moneyUser').value;
+      const amount = Number($('moneyAmount').value.trim().replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      const date = $('moneyDate').value;
+      if (!gmail || !date || !(amount > 0)) {
+        showToast(t('ইউজার, টাকা ও তারিখ ঠিকভাবে দিন'), 'error');
+        return;
+      }
+      if (!paymentsLoaded) return;
+      $('moneyAmount').value = '';
+      const item = { id: `pay_${Date.now()}`, amount, date, paid: false };
+      if (await savePayments(gmail, [...(payments.get(gmail) || []), item])) {
+        showToast(t('পেমেন্ট যোগ হয়েছে'), 'success');
+      }
+    });
+
+    // ---------- এডমিন: পাসওয়ার্ড বাদ দিয়ে প্রত্যেক জিমেইলের অবস্থা প্রকাশ ----------
+    let publishTimer = null;
+    let published = null; // gmail -> JSON
+    let publishChain = Promise.resolve();
+
+    function statusByGmail(list) {
+      const map = new Map();
+      const serial = {};
+      list.forEach(r => {
+        serial[r.stage] = (serial[r.stage] || 0) + 1;
+        const gmail = r.gmail.trim().toLowerCase();
+        if (!/^[^\s/@]+@[^\s/@]+\.[a-z]{2,}$/.test(gmail)) return;
+        // যে ইউজার দিয়েছেন তিনিই দেখবেন; না থাকলে যার জিমেইল তিনি
+        const viewer = (r.owner || gmail).toLowerCase();
+        if (!map.has(viewer)) map.set(viewer, []);
+        // শুধু জিমেইল ও অবস্থা যায়: নাম, তারিখ বা পাসওয়ার্ড নয়
+        map.get(viewer).push({
+          gmail,
+          stage: r.stage,
+          pos: serial[r.stage],
+          result: r.stage === 'results' ? r.resultStatus : ''
+        });
+      });
+      return map;
+    }
+
+    async function publishStatus() {
+      if (!isAdmin() || !me.emailVerified) return;
+      if (published === null) {
+        const snap = await fs.getDocs(fs.collection(db, 'status'));
+        published = new Map(snap.docs.map(d => [d.id, JSON.stringify(d.data().items)]));
+      }
+      const next = statusByGmail(rows);
+      for (const [gmail, items] of next) {
+        const json = JSON.stringify(items);
+        if (published.get(gmail) === json) continue;
+        await fs.setDoc(fs.doc(db, 'status', gmail), { items });
+        published.set(gmail, json);
+      }
+      for (const gmail of [...published.keys()]) {
+        if (next.has(gmail)) continue;
+        await fs.deleteDoc(fs.doc(db, 'status', gmail));
+        published.delete(gmail);
+      }
+    }
+
+    function queuePublish() {
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(() => {
+        publishChain = publishChain.then(publishStatus).catch(() => {
+          published = null;
+          showToast(t('ইউজারদের তথ্য আপডেট হয়নি। Firestore Rules চেক করুন।'), 'error');
+        });
+      }, 1500);
+    }
+
+    // ---------- মেসেজ (একজন একজন করে) ----------
+    let chatUid = null;
+    let chatList = [];
+    let threadMsgs = [];
+    let ownChat = null;
+    let baseSubs = [];
+    let threadSub = null;
+
+    const isAdmin = () => Boolean(me && isAdminEmail(me.email));
+    const chatOpen = () => $('chatSheet').classList.contains('open');
+    const chatError = () => showToast(t('মেসেজ লোড/পাঠানো যায়নি। Firestore Rules চেক করুন।'), 'error');
+    const listenMessages = (uid, done) => fs.onSnapshot(
+      fs.query(fs.collection(db, 'chats', uid, 'messages'), fs.orderBy('at'), fs.limitToLast(200)),
+      snap => done(snap.docs.map(d => ({ ...d.data(), id: d.id }))), chatError);
+
+    function markRead(uid, field) {
+      fs.setDoc(fs.doc(db, 'chats', uid), { [field]: false }, { merge: true }).catch(() => {});
+    }
+
+    function updateDot() {
+      const unread = isAdmin()
+        ? chatList.some(c => c.unreadAdmin)
+        : Boolean(me && ownChat && ownChat.unreadUser);
+      $('msgDot').classList.toggle('show', unread);
+    }
+
+    let adminProfile = {};
+
+    function avatar(name, photo, size = '') {
+      const ok = typeof photo === 'string' && photo.startsWith('data:image/');
+      const el = document.createElement(ok ? 'img' : 'span');
+      el.className = `avatar ${size}`;
+      if (ok) {
+        el.src = photo;
+        el.alt = '';
+      } else {
+        el.textContent = (name || '?').trim().charAt(0).toUpperCase() || '?';
+      }
+      return el;
+    }
+
+    const adminName = () => adminProfile.name || t('এডমিন');
+    const adminOnline = () => Date.now() - (adminProfile.lastSeen || 0) < 150000;
+
+    function chatCard({ name, photo, sub, unread, verified, online, onOpen }) {
+      const card = document.createElement('div');
+      card.className = 'chat-card' + (unread ? ' unread' : '');
+      const info = document.createElement('div');
+      info.className = 'chat-info';
+      const title = document.createElement('div');
+      title.className = 'chat-name';
+      title.textContent = name;
+      info.appendChild(title);
+      if (verified) {
+        const line = document.createElement('div');
+        line.innerHTML = '<span class="tick">✅</span> ';
+        const state = document.createElement('span');
+        state.className = 'online';
+        state.textContent = t(online ? 'অনলাইন' : 'অফলাইন');
+        line.appendChild(state);
+        info.appendChild(line);
+      }
+      if (sub) {
+        const small = document.createElement('div');
+        small.className = 'chat-sub';
+        small.textContent = sub;
+        info.appendChild(small);
+      }
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'chat-go';
+      go.textContent = '💬 ' + t('চ্যাট করুন');
+      go.addEventListener('click', onOpen);
+      card.append(avatar(name, photo), info, go);
+      return card;
+    }
+
+    function renderChat() {
+      const body = $('chatBody');
+      body.innerHTML = '';
+      $('chatAvatar').innerHTML = '';
+      $('chatBkash').innerHTML = '';
+      $('addToListBtn').style.display = isAdmin() && chatUid ? 'block' : 'none';
+      if (!chatUid) $('addBox').classList.remove('open');
+      $('chatForm').style.display = me && chatUid ? 'flex' : 'none';
+
+      if (!me) {
+        $('chatTitle').textContent = t('মেসেজ');
+        addNote(body, 'মেসেজ করতে ইন্টারনেট চালু রেখে লগইন করুন।');
+        return;
+      }
+
+      if (!chatUid) {
+        $('chatTitle').textContent = t(isAdmin() ? 'ইউজার' : 'মেসেজ');
+        if (!isAdmin()) {
+          body.appendChild(chatCard({
+            name: adminName(), photo: adminProfile.photo, verified: true, online: adminOnline(),
+            unread: Boolean(ownChat && ownChat.unreadUser), onOpen: () => openThread(me.uid)
+          }));
+          return;
+        }
+        if (!chatList.length) addNote(body, 'এখনো কোনো ইউজার নেই।');
+        chatList.forEach(c => body.appendChild(chatCard({
+          name: c.name || c.email, photo: c.photo, sub: c.lastText || c.email,
+          unread: c.unreadAdmin, onOpen: () => openThread(c.id)
+        })));
+        return;
+      }
+
+      const current = chatList.find(c => c.id === chatUid) || {};
+      const name = isAdmin() ? current.name || current.email || t('মেসেজ') : adminName();
+      $('chatTitle').textContent = name;
+      if (isAdmin() && current.bkash) $('chatBkash').appendChild(bkashLine(current.bkash));
+      $('chatAvatar').appendChild(avatar(name, isAdmin() ? current.photo : adminProfile.photo, 'small'));
+      if (!threadMsgs.length) addNote(body, 'কোনো মেসেজ নেই।');
+      const peer = isAdmin() ? current : ownChat || {};
+      const peerSeen = (isAdmin() ? peer.userSeen : peer.adminSeen) || 0;
+      const isMine = m => (isAdmin() ? m.from === 'admin' : m.from === 'user');
+      const lastSeen = [...threadMsgs].reverse().find(m => isMine(m) && m.at <= peerSeen);
+      threadMsgs.forEach(m => {
+        const bubble = document.createElement('div');
+        const mine = isMine(m);
+        bubble.className = 'bubble' + (mine ? ' mine' : '');
+        bubble.textContent = m.text;
+        const time = document.createElement('small');
+        time.textContent = new Date(m.at).toLocaleString(lang === 'en' ? 'en-GB' : 'bn-BD');
+        bubble.appendChild(time);
+        bubble.addEventListener('click', () => {
+          selectedMsg = selectedMsg === m.id ? null : m.id;
+          renderChat();
+        });
+        body.appendChild(bubble);
+        if (selectedMsg === m.id) body.appendChild(messageActions(m, mine));
+        if (lastSeen === m) {
+          const seen = document.createElement('div');
+          seen.className = 'seen';
+          seen.appendChild(isAdmin()
+            ? avatar(current.name || current.email, current.photo, 'tiny')
+            : avatar(adminName(), adminProfile.photo, 'tiny'));
+          body.appendChild(seen);
+        }
+      });
+      markSeen();
+      body.scrollTop = body.scrollHeight;
+    }
+
+    let selectedMsg = null;
+
+    function copyText(text) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+      area.remove();
+      const done = () => showToast(t('কপি হয়েছে'), 'success');
+      if (copied) return done();
+      if (!navigator.clipboard) return showToast(t('কপি করা যায়নি'), 'error');
+      navigator.clipboard.writeText(text).then(done, () => showToast(t('কপি করা যায়নি'), 'error'));
+    }
+
+    function smallButton(label, kind, onClick) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = kind;
+      btn.textContent = t(label);
+      btn.addEventListener('click', () => onClick(btn));
+      return btn;
+    }
+
+    function bkashLine(number) {
+      const line = document.createElement('div');
+      line.className = 'bkash-line';
+      const text = document.createElement('span');
+      text.textContent = `${t('বিকাশ')}: ${number}`;
+      line.append(text, smallButton('কপি', 'btn-sm btn-secondary', () => copyText(number)));
+      return line;
+    }
+
+    function messageActions(m, mine) {
+      const row = document.createElement('div');
+      row.className = 'msg-actions' + (mine ? ' mine' : '');
+      row.appendChild(smallButton('কপি', 'btn-sm btn-secondary', () => {
+        copyText(m.text);
+        selectedMsg = null;
+        renderChat();
+      }));
+      if (mine) {
+        let sure = false;
+        row.appendChild(smallButton('ডিলিট', 'btn-delete', async btn => {
+          if (!sure) {
+            sure = true;
+            btn.textContent = t('নিশ্চিত? আবার চাপুন');
+            return;
+          }
+          const uid = chatUid;
+          const rest = threadMsgs.filter(x => x.id !== m.id);
+          try {
+            await fs.deleteDoc(fs.doc(db, 'chats', uid, 'messages', m.id));
+            const last = rest.length ? rest[rest.length - 1].text : '';
+            await fs.setDoc(fs.doc(db, 'chats', uid), { lastText: last }, { merge: true });
+          } catch (err) {
+            chatError();
+          }
+        }));
+      }
+      return row;
+    }
+
+    // চ্যাট খোলা অবস্থায় অন্য পক্ষের শেষ মেসেজ পর্যন্ত 'দেখেছি' রাখা
+    function markSeen() {
+      if (!me || !chatUid || !chatOpen() || document.hidden) return;
+      const from = isAdmin() ? 'user' : 'admin';
+      const field = isAdmin() ? 'adminSeen' : 'userSeen';
+      const info = isAdmin() ? chatList.find(c => c.id === chatUid) : ownChat;
+      const latest = Math.max(0, ...threadMsgs.filter(m => m.from === from).map(m => m.at));
+      if (!info || latest <= (info[field] || 0)) return;
+      info[field] = latest;
+      fs.setDoc(fs.doc(db, 'chats', chatUid), { [field]: latest }, { merge: true }).catch(() => {});
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (me && chatOpen() && chatUid) renderChat();
+    });
+
+    // ---------- চ্যাট থেকে তালিকায় যোগ (এডমিন) ----------
+    $('addToListBtn').addEventListener('click', () => {
+      const current = chatList.find(c => c.id === chatUid);
+      if (!current) return;
+      if (!$('addBox').classList.contains('open')) {
+        $('addName').value = current.name || '';
+        $('addGmail').value = current.email;
+        $('addPass').value = '';
+      }
+      $('addBox').classList.toggle('open');
+    });
+
+    $('addBox').addEventListener('submit', e => {
+      e.preventDefault();
+      const current = chatList.find(c => c.id === chatUid);
+      const gmail = $('addGmail').value.trim().toLowerCase();
+      if (!current || !gmail) return;
+      const name = $('addName').value.trim();
+      const pass = $('addPass').value;
+      const owner = current.email.toLowerCase();
+      const old = rows.find(r => r.gmail.trim().toLowerCase() === gmail);
+      if (old) {
+        old.owner = owner;
+        if (name) old.name = name;
+        if (pass) old.gmailPassword = pass;
+      } else {
+        rows.push(normalizeEntry({ name, gmail, gmailPassword: pass, owner, takenDate: todayISO(), stage: 'list' }, rows.length));
+      }
+      persistRows(true);
+      renderAllTabs();
+      $('addBox').classList.remove('open');
+      showToast(t(old ? 'আগের হিসাবটি এই ইউজারের সাথে যুক্ত হয়েছে' : 'তালিকায় যোগ হয়েছে'), 'success');
+    });
+
+    function openThread(uid) {
+      if (uid !== chatUid) {
+        selectedMsg = null;
+        $('addBox').classList.remove('open');
+      }
+      if (threadSub) threadSub();
+      threadSub = null;
+      chatUid = uid;
+      if (!isAdmin()) {
+        seenByUser();
+        renderChat();
+        return;
+      }
+      threadMsgs = [];
+      markRead(uid, 'unreadAdmin');
+      threadSub = listenMessages(uid, list => {
+        threadMsgs = list;
+        if (chatOpen() && chatUid === uid) {
+          renderChat();
+          markRead(uid, 'unreadAdmin');
+        }
+      });
+      renderChat();
+    }
+
+    function closeThread() {
+      if (threadSub) threadSub();
+      threadSub = null;
+      chatUid = null;
+      renderChat();
+    }
+
+    function seenByUser() {
+      if (ownChat && ownChat.unreadUser) markRead(me.uid, 'unreadUser');
+    }
+
+    function stopChat() {
+      baseSubs.forEach(off => off());
+      if (threadSub) threadSub();
+      baseSubs = [];
+      threadSub = null;
+      published = null;
+      payments = new Map();
+      paymentsLoaded = false;
+      $('moneySheet').classList.remove('open');
+      $('moneyList').innerHTML = '';
+      me = null;
+      adminProfile = {};
+      clearInterval(beat);
+      $('settingsSheet').classList.remove('open');
+      myItems = null;
+      chatUid = null;
+      chatList = [];
+      threadMsgs = [];
+      ownChat = null;
+      $('chatSheet').classList.remove('open');
+      $('historySheet').classList.remove('open');
+      $('verifyBox').classList.remove('show');
+      $('viewerPanel').innerHTML = '';
+      updateDot();
+    }
+
+    // নতুন ইউজার এডমিনের তালিকায় যুক্ত হয়
+    async function registerUser(user) {
+      const ref = fs.doc(db, 'chats', user.uid);
+      const snap = await fs.getDoc(ref);
+      if (snap.exists() && snap.data().email) return;
+      const name = user.displayName || (authNameInput.value || '').trim();
+      await fs.setDoc(ref, { email: user.email, name, updatedAt: Date.now() }, { merge: true });
+    }
+
+    function startChat(user) {
+      stopChat();
+      me = user;
+      watchPayments(user);
+      if (window.Notification && Notification.permission === 'granted') enablePush(false);
+      $('verifyBox').classList.toggle('show', !user.emailVerified);
+      baseSubs.push(fs.onSnapshot(fs.doc(db, 'public', 'admin'), snap => {
+        adminProfile = snap.exists() ? snap.data() : {};
+        if (chatOpen()) renderChat();
+      }, chatError));
+      beat = setInterval(tick, 45000);
+      tick();
+
+      if (isAdmin()) {
+        baseSubs.push(fs.onSnapshot(fs.collection(db, 'chats'), snap => {
+          // যে ইউজার সবশেষে মেসেজ দিয়েছেন তিনি প্রথমে
+          chatList = snap.docs.map(d => ({ ...d.data(), id: d.id }))
+            .filter(c => c.email)
+            .sort((a, b) => (b.lastUserAt || 0) - (a.lastUserAt || 0) || (b.updatedAt || 0) - (a.updatedAt || 0));
+          if (chatOpen()) renderChat();
+          updateDot();
+        }, chatError));
+        return;
+      }
+
+      renderViewer();
+      registerUser(user).catch(chatError);
+      if (user.emailVerified) {
+        baseSubs.push(fs.onSnapshot(fs.doc(db, 'status', user.email.toLowerCase()), snap => {
+          myItems = snap.exists() ? snap.data().items || [] : [];
+          renderViewer();
+        }, () => {
+          myItems = [];
+          renderViewer();
+          showToast(t('তথ্য লোড করা যায়নি।'), 'error');
+        }));
+      }
+      baseSubs.push(fs.onSnapshot(fs.doc(db, 'chats', user.uid), snap => {
+        ownChat = snap.exists() ? snap.data() : null;
+        if (chatOpen() && chatUid) seenByUser();
+        updateDot();
+        if (chatOpen()) renderChat();
+      }, chatError));
+      baseSubs.push(listenMessages(user.uid, list => {
+        threadMsgs = list;
+        if (chatOpen()) renderChat();
+      }));
+    }
+
+    async function sendMessage(text) {
+      const at = Date.now();
+      const uid = isAdmin() ? chatUid : me.uid;
+      const info = isAdmin()
+        ? { lastText: text, updatedAt: at, unreadUser: true }
+        : { lastText: text, updatedAt: at, lastUserAt: at, unreadAdmin: true, email: me.email, name: me.displayName || '' };
+      await fs.setDoc(fs.doc(db, 'chats', uid), info, { merge: true });
+      const sent = await fs.addDoc(fs.collection(db, 'chats', uid, 'messages'), { from: isAdmin() ? 'admin' : 'user', text, at });
+      notifyServer(uid, sent && sent.id);
+    }
+
+    $('msgBtn').addEventListener('click', () => {
+      setMenu(false);
+      closeThread();
+      $('chatSheet').classList.add('open');
+    });
+    $('chatClose').addEventListener('click', () => {
+      if (chatUid) closeThread();
+      else $('chatSheet').classList.remove('open');
+    });
+    $('chatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = $('chatInput');
+      const text = input.value.trim();
+      if (!text || !me) return;
+      input.value = '';
+      sendMessage(text).catch(() => {
+        input.value = text;
+        chatError();
+      });
+    });
+
+    $('verifySendBtn').addEventListener('click', async () => {
+      try {
+        await sendEmailVerificationFn(me);
+        showToast(t('যাচাই লিংক পাঠানো হয়েছে'), 'success');
+      } catch (err) {
+        showToast(t('লিংক পাঠানো যায়নি। কিছুক্ষণ পর চেষ্টা করুন।'), 'error');
+      }
+    });
+    $('verifyDoneBtn').addEventListener('click', async () => {
+      try {
+        await me.reload();
+        if (!me.emailVerified) {
+          showToast(t('এখনো যাচাই হয়নি'), 'error');
+          return;
+        }
+        await me.getIdToken(true);
+        window.location.reload();
+      } catch (err) {
+        showToast(t('আবার চেষ্টা করুন'), 'error');
+      }
+    });
+
+    // এডমিন অনলাইনে আছেন কিনা
+    let beat = null;
+    function tick() {
+      if (!me) return;
+      if (isAdmin() && me.emailVerified && !document.hidden) {
+        const data = { lastSeen: Date.now() };
+        if (!adminProfile.name && me.displayName) data.name = me.displayName;
+        fs.setDoc(fs.doc(db, 'public', 'admin'), data, { merge: true }).catch(() => {});
+      } else if (!isAdmin() && chatOpen() && !chatUid) {
+        renderChat();
+      }
+    }
+
+    // ---------- সেটিং ----------
+    const myProfile = () => (isAdmin() ? adminProfile : ownChat || {});
+
+    function showMyAvatar(photo) {
+      $('settingsAvatar').innerHTML = '';
+      $('settingsAvatar').appendChild(avatar($('nameInput').value || (me && me.email), photo, 'big'));
+    }
+
+    function saveProfile(data) {
+      if (isAdmin()) return fs.setDoc(fs.doc(db, 'public', 'admin'), data, { merge: true });
+      return fs.setDoc(fs.doc(db, 'chats', me.uid), { email: me.email, ...data }, { merge: true });
+    }
+
+    $('settingsBtn').addEventListener('click', () => {
+      setMenu(false);
+      if (!me) {
+        showToast(t('সেটিং ব্যবহার করতে ইন্টারনেট চালু রেখে লগইন করুন'), 'error');
+        return;
+      }
+      $('nameInput').value = myProfile().name || me.displayName || '';
+      $('pushBox').style.display = isAdmin() ? 'block' : 'none';
+      $('pushInput').value = adminProfile.pushUrl || '';
+      $('bkashBox').style.display = isAdmin() ? 'none' : 'block';
+      $('bkashInput').value = myProfile().bkash || '';
+      showMyAvatar(myProfile().photo);
+      $('settingsSheet').classList.add('open');
+    });
+    $('settingsClose').addEventListener('click', () => $('settingsSheet').classList.remove('open'));
+
+    $('nameSaveBtn').addEventListener('click', async () => {
+      const name = $('nameInput').value.trim();
+      if (!name) return showToast(t('আপনার নাম লিখুন'), 'error');
+      try {
+        await saveProfile({ name });
+        await updateProfileFn(me, { displayName: name });
+        setUserStatus('অ্যাকাউন্ট', `${name} (${me.email})`);
+        showMyAvatar(myProfile().photo);
+        showToast(t('নাম সেভ হয়েছে'), 'success');
+      } catch (err) {
+        showToast(t('সেভ হয়নি। ইমেইল যাচাই ও Rules চেক করুন।'), 'error');
+      }
+    });
+
+    $('bkashSaveBtn').addEventListener('click', () => saveBkash($('bkashInput')));
+    $('myBkashBtn').addEventListener('click', () => saveBkash($('myBkashInput')));
+
+    async function saveBkash(input) {
+      if (!me) return;
+      const bkash = input.value.trim()
+        .replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+        .replace(/[\s-]/g, '')
+        .replace(/^\+?88/, '');
+      if (!/^01[3-9]\d{8}$/.test(bkash)) return showToast(t('সঠিক ১১ সংখ্যার বিকাশ নাম্বার দিন'), 'error');
+      try {
+        await saveProfile({ bkash });
+        input.value = bkash;
+        showToast(t('বিকাশ নাম্বার সেভ হয়েছে'), 'success');
+      } catch (err) {
+        showToast(t('সেভ হয়নি। ইমেইল যাচাই ও Rules চেক করুন।'), 'error');
+      }
+    }
+
+    $('photoBtn').addEventListener('click', () => $('photoInput').click());
+    $('photoInput').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file || !me) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = async () => {
+        // ছবি ছোট করে (১২৮x১২৮) রাখা হয়, তাই আলাদা Storage লাগে না
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 128;
+        const side = Math.min(img.width, img.height);
+        canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
+        URL.revokeObjectURL(url);
+        const photo = canvas.toDataURL('image/jpeg', 0.75);
+        try {
+          await saveProfile({ photo });
+          showMyAvatar(photo);
+          showToast(t('ছবি সেভ হয়েছে'), 'success');
+        } catch (err) {
+          showToast(t('সেভ হয়নি। ইমেইল যাচাই ও Rules চেক করুন।'), 'error');
+        }
+      };
+      img.onerror = () => showToast(t('এই ছবিটি খোলা যায়নি'), 'error');
+      img.src = url;
+    });
+
+    $('passResetBtn').addEventListener('click', async () => {
+      try {
+        await sendPasswordResetEmailFn(auth, me.email);
+        showToast(t('পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে'), 'success');
+      } catch (err) {
+        showToast(t('পাসওয়ার্ড রিসেট লিংক পাঠানো যায়নি।'), 'error');
+      }
+    });
+
+    // ---------- ফোনের ব্যাক বাটন ----------
+    const sheetIds = ['historySheet', 'moneySheet', 'settingsSheet', 'chatSheet'];
+    const currentView = () => ({
+      panel: document.querySelector('.tab-panel.active').id,
+      sheet: sheetIds.find(id => $(id).classList.contains('open')) || '',
+      chat: $('chatSheet').classList.contains('open') ? chatUid || '' : ''
+    });
+    const sameView = (a, b) => a && b && a.panel === b.panel && a.sheet === b.sheet && a.chat === b.chat;
+    const homeView = () => ({ panel: 'panel-list', sheet: '', chat: '' });
+    let views = [homeView()];
+    let armed = false;
+
+    // প্রথম স্পর্শে একটি বাড়তি ধাপ রাখা হয়, যাতে হোমে এক চাপে অ্যাপ বন্ধ না হয়
+    function arm() {
+      if (armed) return;
+      history.pushState({ amar: true }, '');
+      armed = true;
+    }
+
+    function showView(view) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === view.panel));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.panel === view.panel));
+      sheetIds.forEach(id => $(id).classList.toggle('open', id === view.sheet));
+      if (view.sheet === 'chatSheet') {
+        if (view.chat) openThread(view.chat);
+        else closeThread();
+      }
+      if (view.sheet === 'historySheet') renderHistory();
+      if (view.sheet === 'moneySheet' && me) renderMoney();
+      renderViewer();
+    }
+
+    document.addEventListener('pointerdown', arm, true);
+    document.addEventListener('click', () => {
+      setTimeout(() => {
+        if (appShell.style.display !== 'block') {
+          views = [homeView()];
+          return;
+        }
+        const view = currentView();
+        if (sameView(view, views[views.length - 1])) return;
+        arm();
+        if (sameView(view, views[views.length - 2])) {
+          history.back();
+          return;
+        }
+        views.push(view);
+        history.pushState({ amar: true }, '');
+      }, 0);
+    }, true);
+
+    window.addEventListener('popstate', () => {
+      if (appMenu.classList.contains('open')) {
+        setMenu(false);
+        history.pushState({ amar: true }, '');
+        return;
+      }
+      if (views.length > 1 && appShell.style.display === 'block') {
+        views.pop();
+        showView(views[views.length - 1]);
+        return;
+      }
+      views = [homeView()];
+      armed = false;
+      showToast(t('বন্ধ করতে আবার ব্যাক চাপুন'));
+      setTimeout(arm, 2000);
+    });
+
+    // লগইন আছে কিনা জানা গেলেই লোডিং সরবে; লগইন থাকলে লগইন পর্দা দেখাই যাবে না
+    const endBoot = () => document.body.classList.remove('booting');
+    if (firebaseReady && auth && onAuthStateChangedFn) {
+      onAuthStateChangedFn(auth, endBoot);
+    } else {
+      endBoot();
+    }
+
+    // ---------- নোটিফিকেশন ----------
+    const VAPID_KEY = 'BF-VxrFZ6uq-kjz6lixY1vKkbwGjAMQTlK2iImeL7FQy1SpW3sTBlNiVvHPg92YDVvgDmeayHH39NUlbtlEc-qU';
+    let messagingMod = null;
+    const pushSupported = () => Boolean(window.Notification && navigator.serviceWorker && window.PushManager);
+    if (navigator.serviceWorker && location.protocol === 'https:') {
+      navigator.serviceWorker.register('firebase-messaging-sw.js').catch(() => {});
+    }
+
+    async function enablePush(ask) {
+      const say = (text, type) => { if (ask) showToast(t(text), type); };
+      if (!me) return say('আগে লগইন করুন', 'error');
+      if (!pushSupported()) return say('এই অ্যাপে নোটিফিকেশন চলে না। Chrome বা PWABuilder-এর অ্যাপ ব্যবহার করুন।', 'error');
+      try {
+        const permission = ask ? await Notification.requestPermission() : Notification.permission;
+        if (permission !== 'granted') return say('নোটিফিকেশনের অনুমতি দেওয়া হয়নি', 'error');
+        const user = me;
+        messagingMod = messagingMod || await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js');
+        const registration = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+        await navigator.serviceWorker.ready;
+        const token = await messagingMod.getToken(messagingMod.getMessaging(), { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+        if (!token || me !== user) return;
+        await fs.setDoc(fs.doc(db, 'tokens', user.uid), { email: user.email, token, at: Date.now() });
+        say('নোটিফিকেশন চালু হয়েছে', 'success');
+      } catch (err) {
+        say('নোটিফিকেশন চালু হয়নি। Rules ও ইন্টারনেট চেক করুন।', 'error');
+      }
+    }
+
+    async function notifyServer(chatId, messageId) {
+      const url = adminProfile.pushUrl;
+      if (!url || !messageId || !me) return;
+      try {
+        const idToken = await me.getIdToken();
+        await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken, chatId, messageId }) });
+      } catch (err) {
+        // নোটিফিকেশন না গেলেও মেসেজ পাঠানো হয়ে গেছে
+      }
+    }
+
+    $('notifyBtn').addEventListener('click', () => {
+      setMenu(false);
+      enablePush(true);
+    });
+    // লগআউট করলে এই ফোনে আর নোটিফিকেশন যাবে না (অন্য কাজের আগে চলে)
+    logoutBtn.addEventListener('click', () => {
+      if (me && fs && db) fs.deleteDoc(fs.doc(db, 'tokens', me.uid)).catch(() => {});
+    }, true);
+    $('pushSaveBtn').addEventListener('click', async () => {
+      const pushUrl = $('pushInput').value.trim();
+      if (pushUrl && !pushUrl.startsWith('https://')) return showToast(t('লিংকটি https:// দিয়ে শুরু হতে হবে'), 'error');
+      try {
+        await saveProfile({ pushUrl });
+        showToast(t('সার্ভারের লিংক সেভ হয়েছে'), 'success');
+      } catch (err) {
+        showToast(t('সেভ হয়নি। ইমেইল যাচাই ও Rules চেক করুন।'), 'error');
+      }
+    });
+
+    if (firebaseReady && auth && db && onAuthStateChangedFn) {
+      offlinePreviewBtn.style.display = 'none';
+      onAuthStateChangedFn(auth, user => (user ? startChat(user) : stopChat()));
+
+    }
+    logoutBtn.addEventListener('click', stopChat);
+
+    initTheme();
+    applyLanguage(storageGet(LANG_KEY));
+  </script>
+</body>
+</html>
